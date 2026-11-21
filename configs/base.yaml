@@ -1,0 +1,33 @@
+# Tüm deneylerin ortak temeli. Her deney `extends: base.yaml` ile yalnız farkı yazar.
+name: base
+seeds: {start: 0, count: 30}          # DEĞERLENDİRME tohumları (0–29)
+rounds_per_user: 40                   # ufuk T = 40 × n_users
+slate_size: 5
+output_dir: results
+
+env:
+  track: content
+  network: {kind: barabasi_albert, n_users: 500, params: {m: 3}}
+  users:
+    n_topics: 5
+    homophily: 0.5
+    smoothing_steps: 3
+    concentration: 0.5
+    profile_noise_sd: 0.3
+    cold_start_fraction: 0.2
+  catalog: {n_items: 50, concentration: 0.2}
+  behavior:
+    click_model: sigmoid
+    click_params: {alpha: 8.0, threshold: 0.90}   # kalibre: rastgele CTR≈0.113, oracle CTR≈0.513 (scripts/calibrate_click_model.py)
+  bots: {ratio: 0.0, placement: random, behavior: untargeted_random}
+
+agents:
+  - {name: random}
+  - {name: popularity}
+  - {name: epsilon_greedy, params: {epsilon: 0.1}}
+  - {name: ucb1, params: {c: 1.0}}
+  - {name: thompson}
+  - {name: linucb, params: {alpha: 1.0}}
+  - {name: net_linucb, params: {alpha: 1.0, neighbor_weight: 0.5}}
+
+metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity, cold_start_curve]

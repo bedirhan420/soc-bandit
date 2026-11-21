@@ -1,0 +1,15 @@
+# İsteğe bağlı iz: SNAP ego-Facebook üzerinde arkadaş önerisi (Hafta 5'te zaman kalırsa).
+extends: base.yaml
+name: e5_friend_snap
+research_question: AS1-AS2 (arkadaş önerisi izi)
+env:
+  track: friend
+  network: {kind: snap_ego_facebook, n_users: 1000, params: {path: data/raw/facebook_combined.txt}}
+agents:
+  - {name: random}
+  - {name: popularity}
+  - {name: ucb1}
+  - {name: thompson}
+  - {name: linucb}
+  - {name: net_linucb}
+metrics: [cumulative_reward, cumulative_regret, ctr]

@@ -1,0 +1,16 @@
+# AS3: bot oranı × yerleşim × bot tipi × savunma. BA ağında.
+extends: base.yaml
+name: e3_bot_robustness
+research_question: AS3
+env_grid:
+  bots.ratio: [0.0, 0.05, 0.10, 0.20, 0.30]
+  bots.placement: [random, hub]
+  bots.behavior: [untargeted_random, targeted_promotion]
+agents:
+  - {name: popularity}
+  - {name: ucb1}
+  - {name: linucb, label: linucb_plain}
+  - {name: linucb, label: linucb_trust, params: {weighter: trust_radius, weighter_params: {c: 1.0}}}
+  - {name: net_linucb, label: net_plain, params: {neighbor_weight: 0.5}}
+  - {name: net_linucb, label: net_trust, params: {neighbor_weight: 0.5, weighter: trust_radius, weighter_params: {c: 1.0}}}
+metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity, target_exposure]

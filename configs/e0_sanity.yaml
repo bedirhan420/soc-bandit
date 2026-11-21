@@ -1,0 +1,12 @@
+# E0: ortam/algoritma doğrulama (rapor ekinde). Doğrusal tıklama modeli, ağ yok, bot yok.
+extends: base.yaml
+name: e0_sanity
+research_question: "doğrulama"
+seeds: {start: 0, count: 10}
+env:
+  users: {homophily: 0.0, cold_start_fraction: 0.0, profile_noise_sd: 0.0}
+  behavior: {click_model: linear, click_params: {scale: 0.8, offset: 0.0}}
+agents:
+  - {name: random}
+  - {name: ucb1}
+  - {name: linucb}

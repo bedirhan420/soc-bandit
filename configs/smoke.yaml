@@ -1,0 +1,12 @@
+# Hızlı duman testi (≈ saniyeler): 3 tohum, küçük ağ.
+extends: base.yaml
+name: smoke
+seeds: [0, 1, 2]
+rounds_per_user: 5
+env:
+  network: {kind: barabasi_albert, n_users: 100, params: {m: 3}}
+agents:
+  - {name: random}
+  - {name: ucb1}
+  - {name: linucb}
+  - {name: net_linucb}

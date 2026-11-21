@@ -1,0 +1,17 @@
+# NOT: epsilon/c/alpha ızgaraları DUYARLILIK analizi içindir. Başlık karşılaştırmalar `socbandit tune`
+# (ayrık tuning tohumları 10000+) ile seçilen parametrelerle yapılır; bkz. docs/03_experiment_protocol.md
+# AS1: LinUCB vs bağlamsız/popülerlik; model sapması (doğrusal ↔ sigmoid) ve ağ türü.
+extends: base.yaml
+name: e1_baselines
+research_question: AS1
+env_grid:
+  behavior.click_model: [sigmoid, linear]          # model sapması = sigmoid − linear regret farkı
+  network.kind: [barabasi_albert, watts_strogatz]
+agents:
+  - {name: random}
+  - {name: popularity}
+  - {name: epsilon_greedy, grid: {epsilon: [0.01, 0.05, 0.1, 0.2]}}
+  - {name: ucb1, grid: {c: [0.1, 0.5, 1.0, 2.0]}}
+  - {name: thompson}
+  - {name: linucb, grid: {alpha: [0.1, 0.5, 1.0, 2.0]}}
+  - {name: logistic_ucb}                           # isteğe bağlı (Hafta 5'te yetişirse)
