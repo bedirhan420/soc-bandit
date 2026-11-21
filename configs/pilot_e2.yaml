@@ -1,0 +1,10 @@
+# Pilot: E2'nin küçük kesiti (hız ölçümü ve ilk bakış). 4 koşul × 2 ajan × 3 tohum = 24 koşu.
+extends: base.yaml
+name: pilot_e2
+seeds: [0, 1, 2]
+env_grid:
+  users.homophily: [0.0, 0.9]
+  network.kind: [barabasi_albert, watts_strogatz]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 2.0}}
+  - {name: net_linucb, label: net_mean_w0.5, params: {alpha: 2.0, neighbor_weight: 0.5}}

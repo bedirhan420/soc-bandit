@@ -1,0 +1,110 @@
+"""Özet tabloları ve eşleştirilmiş karşılaştırmalar (Wilcoxon + Holm + etki büyüklüğü)."""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from socbandit.analysis.stats import bootstrap_ci, cliffs_delta, cohens_dz, holm_adjust, mean_ci, paired_wilcoxon
+
+
+def summary_table(df: pd.DataFrame, metric: str) -> pd.DataFrame:
+    """(koşul, ajan) başına ortalama, SD ve %95 t-güven aralığı (tohumlar arası)."""
+    rows = []
+    for (condition, agent), group in df.groupby(["condition", "agent"], sort=False):
+        values = group[metric].to_numpy(dtype=float)
+        mean, low, high = mean_ci(values)
+        rows.append({"condition": condition, "agent": agent, "n": values.size, "mean": mean,
+                     "sd": float(values.std(ddof=1)) if values.size > 1 else 0.0, "ci_low": low, "ci_high": high})
+    return pd.DataFrame(rows)
+
+
+def paired_comparison(df: pd.DataFrame, metric: str, reference: str) -> pd.DataFrame:
+    """Her koşulda her ajanı `reference` ajanla AYNI tohumlar üzerinden eşleştirerek karşılaştırır.
+
+    Çıktı: ortalama fark, göreli fark, bootstrap GA, Wilcoxon p, Holm-düzeltmeli p (tüm tablo = bir aile),
+    d_z ve Cliff's δ. Fark = ajan − referans (regret için negatif = daha iyi).
+    """
+    rows = []
+    for condition, cond_df in df.groupby("condition", sort=False):
+        ref = cond_df[cond_df["agent"] == reference].set_index("seed")[metric]
+        for agent, group in cond_df.groupby("agent", sort=False):
+            if agent == reference:
+                continue
+            values = group.set_index("seed")[metric]
+            seeds = ref.index.intersection(values.index).sort_values()
+            if len(seeds) < 2:
+                continue
+            a, b = values.loc[seeds].to_numpy(dtype=float), ref.loc[seeds].to_numpy(dtype=float)
+            low, high = bootstrap_ci(a - b)
+            rows.append({
+                "condition": condition, "agent": agent, "reference": reference, "metric": metric, "n": len(seeds),
+                "mean_agent": float(a.mean()), "mean_reference": float(b.mean()), "mean_diff": float((a - b).mean()),
+                "rel_diff": float((a - b).mean() / b.mean()) if b.mean() != 0 else float("nan"),
+                "diff_ci_low": low, "diff_ci_high": high, "p_value": paired_wilcoxon(a, b),
+                "d_z": cohens_dz(a, b), "cliffs_delta": cliffs_delta(a, b),
+            })
+    result = pd.DataFrame(rows)
+    if not result.empty:
+        result["p_holm"] = holm_adjust(result["p_value"].to_numpy(dtype=float))
+    return result
+
+
+def best_agent(df: pd.DataFrame, metric: str = "regret_final", lower_is_better: bool = True) -> str:
+    """Tüm koşullar üzerinden ortalaması en iyi ajan etiketi (referans seçimi için)."""
+    means = df.groupby("agent")[metric].mean()
+    return str(means.idxmin() if lower_is_better else means.idxmax())
+
+
+def network_ablation_table(df: pd.DataFrame, reference: str) -> pd.DataFrame:
+    """AS2: ağ destekli ajanların ağsız referansa göre GÖRELİ regret ve soğuk-AUC değişimi (koşul × komşu ağırlığı)."""
+    rows = []
+    for condition, cond_df in df.groupby("condition", sort=False):
+        ref = cond_df[cond_df["agent"] == reference]
+        if ref.empty:
+            continue
+        for agent, group in cond_df.groupby("agent", sort=False):
+            if agent == reference or "param_neighbor_weight" not in group:
+                continue
+            row = {"condition": condition, "agent": agent,
+                   "neighbor_weight": float(group["param_neighbor_weight"].iloc[0]),
+                   "rel_regret": float(group["regret_final"].mean() / ref["regret_final"].mean() - 1.0)}
+            if "cold_auc" in group:
+                row["rel_cold_auc"] = float(group["cold_auc"].mean() / ref["cold_auc"].mean() - 1.0)
+            for column in group.columns:
+                if column.startswith("cond_"):
+                    row[column] = group[column].iloc[0]
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def bot_degradation_table(df: pd.DataFrame, metric: str = "regret_rate") -> pd.DataFrame:
+    """AS3: her ajanın bot yokken (ratio=0) AYNI tohumdaki değerine göre göreli bozulması (eşleştirilmiş).
+
+    Varsayılan ölçüt TUR BAŞI pişmanlıktır: kümülatif regret, bot oranı arttıkça gerçek tur azaldığı için
+    kendiliğinden küçülür ve sahte bir "iyileşme" gösterirdi.
+    """
+    base = df[df["cond_bots.ratio"] == 0.0].set_index(["agent", "seed"])[metric]
+
+    def label(run: pd.Series, column: str) -> str:
+        value = run.get(column)
+        return "–" if value is None or (isinstance(value, float) and value != value) else str(value)
+
+    rows = []
+    for _, run in df[df["cond_bots.ratio"] > 0.0].iterrows():
+        key = (run["agent"], run["seed"])
+        if key in base.index and base.loc[key] != 0:
+            rows.append({"condition": run["condition"], "agent": run["agent"], "seed": run["seed"],
+                         "ratio": run["cond_bots.ratio"], "placement": label(run, "cond_bots.placement"),
+                         "behavior": label(run, "cond_bots.behavior"),
+                         "degradation": run[metric] / base.loc[key] - 1.0})
+    return pd.DataFrame(rows)
+
+
+def pareto_front(points: np.ndarray) -> np.ndarray:
+    """(x, y) noktaları içinde HER İKİSİNİ de maksimize eden baskın olmayan noktaların indeksleri."""
+    keep = []
+    for i, (x, y) in enumerate(points):
+        dominated = any((px >= x and py >= y) and (px > x or py > y) for j, (px, py) in enumerate(points) if j != i)
+        if not dominated:
+            keep.append(i)
+    return np.array(sorted(keep, key=lambda i: points[i][0]), dtype=int)

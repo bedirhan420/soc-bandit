@@ -80,6 +80,14 @@ class ContentRecEnvironment(RecEnvironment):
             target_hits=int(np.isin(slate, targets).sum()),
         )
 
+    def summary(self) -> dict[str, float]:
+        return {
+            **self._pop.meta,
+            "n_bots": float(self._pop.truth.is_bot.sum()),
+            "n_cold": float(self._pop.cold_mask.sum()),
+            "n_items": float(self._catalog.n_items),
+        }
+
     def oracle_slate(self, user_id: int) -> IntArray:
         """YALNIZCA test/analiz için: gerçek p'ye göre en iyi k içerik. Ajanlara ASLA verilmez."""
         p_all = self._click.prob(self._pop.truth.interests[user_id], self._catalog.vectors)

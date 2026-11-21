@@ -5,10 +5,10 @@ from abc import abstractmethod
 
 import numpy as np
 
+from socbandit.agents.utils import top_k_indices
 from socbandit.core.interfaces import BanditAgent
 from socbandit.core.registries import AGENTS
 from socbandit.core.types import FloatArray, IntArray, Observation
-from socbandit.agents.utils import top_k_indices
 
 
 class ArmStatisticsAgent(BanditAgent):

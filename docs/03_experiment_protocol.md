@@ -5,6 +5,7 @@
 |---|---|---|
 | Kümülatif ödül | gerçek kullanıcı turlarındaki toplam tıklama | botların tıklaması **sayılmaz** |
 | Kümülatif **pseudo-regret** | Σₜ [oracle top-k beklenen ödül − seçilen kolların gerçek p toplamı] | gerçek olasılıklar ortamda bilinir → düşük varyans; yalnız gerçek kullanıcı turları |
+| **Tur başı pişmanlık** (`regret_rate`) | kümülatif pseudo-regret / gerçek kullanıcı turu sayısı | **Bot koşullarında ZORUNLU:** botların turları regret'e girmediği için kümülatif regret bot oranıyla kendiliğinden küçülür (%20 bot → %80 regret); AS3 karşılaştırmaları ve göreli bozulma bununla yapılır |
 | CTR | tıklama / gösterim; pencereli (1000 tur) + son %10 | gerçek kullanıcılar |
 | Bağlantı kabul oranı | kabul / öneri (arkadaş izi) | E5 |
 | 1 − Gini | içerik maruziyet sayımlarının Gini'si | yüksek = çeşitli |
@@ -53,13 +54,18 @@
 
 Yöntem: **tek-faktör (OFAT) varsayılan etrafında** + yalnızca hipotezli iki etkileşim için tam faktöriyel (λ×h, yerleşim×ağ).
 
-## 5. Hesaplama bütçesi (TAHMİN — Hafta 2'de ölçülecek)
-Koşu sayıları YAML'lara göre: E1 ≈ 1.920, E2 ≈ 2.100, E3 ≈ 3.060 (ratio=0 tekrarları elenmiş), E4 ≈ 2.160 → **≈ 9.200 koşu**.
-Koşu başına 10–20 sn varsayımıyla ≈ 25–50 CPU-saat (4 çekirdekte ≈ 6–13 saat). Kesme kaldıraçları (öncelik sırasıyla):
+## 5. Hesaplama bütçesi (ÖLÇÜLMÜŞ: pilot_e2, tam boyut 500 kullanıcı × 20.000 tur)
+Koşu başına ≈ 3,5–4,2 sn (LinUCB / ağ destekli LinUCB; klasik ajanlar ≈ 3 sn). Koşu sayıları YAML'lara göre:
+E1 ≈ 2.160, E2 ≈ 1.500, E3 ≈ 3.060 (ratio=0 tekrarları elenmiş), E4 ≈ 2.400 → **≈ 9.120 koşu ≈ 10 CPU-saat**
+(4 çekirdekte ≈ 2,5 saat). İlk tahmindeki 25–50 CPU-saat aşırı kötümserdi. Gerekirse kesme kaldıraçları:
 1. Duyarlılık ızgaralarını 10 tohumla çalıştır, başlık karşılaştırmaları 30 tohumla.
 2. `n_users=300`, `rounds_per_user=30` (geliştirme ve ikincil ızgaralar).
-3. E3'te yalnız BA (WS kontrolü tek bot oranıyla).
-4. Koşular checkpoint'li; `--jobs` ile paralel; ajan başına `Sherman–Morrison` (O(d²)) ve vektörleştirilmiş skorlama.
+3. Koşular checkpoint'li (`socbandit run` kesilirse kaldığı yerden devam eder); `--jobs N` ile paralel.
+
+**Ayar protokolü:** `socbandit tune configs/tune.yaml` (ayrık tuning tohumları 10000–10004); savunma eşiği `c` ayrıca SALDIRI ALTINDA
+`configs/tune_trust.yaml` ile ayarlanır (c büyükse ağırlık hep 1 olur: güven yarıçapı ≈ 0,02–0,1'e iner, savunma etkisizleşir).
+**Seçilen değerler:** ε=0,1; UCB1 c=0,1; LinUCB α=4; net_linucb α=4 (hepsi ızgara içinde). Seçilen değer ızgaranın
+KENARINDAYSA ızgara genişletilip ayar tekrarlanır; her ajan eşit bütçeyle (5 değer) ayarlanır.
 
 ## 6. Geçerlilik tehditleri (rapora)
 İç: kalibrasyon seçimleri sonuçları etkileyebilir (duyarlılık ile ele alınır); ajanların ayarlama eşitliği. Dış: sentetik ilgi/homofili modeli; SNAP yalnız yapı sağlar; tek tıklama modeli ailesi. Yapı: pseudo-regret gerçek kullanıcı değerini temsil eder varsayımı. Sonuç: çok sayıda karşılaştırma → Holm düzeltmesi, etki büyüklükleri.

@@ -58,7 +58,8 @@ def test_crn_different_agents_see_same_users_and_same_noise_per_item():
     env, _ = make_env(5)
     seen = []
     for agent in (RandomAgent(), OracleAgent(env)):
-        env.reset(); agent.reset(np.random.default_rng(0))
+        env.reset()
+        agent.reset(np.random.default_rng(0))
         users = []
         while (obs := env.next_observation()) is not None:
             users.append(obs.user_id)
@@ -79,7 +80,8 @@ def test_bots_do_not_count_as_regret_and_arrive_at_ratio():
     assert env._pop.truth.is_bot.sum() == 20
     env.reset()
     infos = []
-    agent = RandomAgent(); agent.reset(np.random.default_rng(0))
+    agent = RandomAgent()
+    agent.reset(np.random.default_rng(0))
     while (obs := env.next_observation()) is not None:
         infos.append(env.step(obs, agent.select(obs, env.slate_size)))
     bots = [i for i in infos if i.is_bot]
@@ -115,3 +117,12 @@ def test_cold_users_have_uniform_profile_and_history_grows():
     before = obs.state.history(obs.user_id).sum()
     env.step(obs, env.oracle_slate(obs.user_id))
     assert obs.state.n_interactions(obs.user_id) == 1 and obs.state.history(obs.user_id).sum() >= before
+
+
+def test_observable_state_is_read_only():
+    env, _ = make_env()
+    env.reset()
+    obs = env.next_observation()
+    for view in (obs.state.history(obs.user_id), obs.state.profile(obs.user_id)):
+        with pytest.raises(ValueError):
+            view[0] = 123.0

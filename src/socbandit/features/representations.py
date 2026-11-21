@@ -10,9 +10,10 @@ from socbandit.core.types import FloatArray
 
 @REPRESENTATIONS.register("self")
 class SelfRepresentation(UserRepresentation):
-    """z_self = (1-μ)·profil + μ·normalize(kendi tıklama geçmişi); μ geçmiş arttıkça büyür.
+    """z_self = (1-μ)·profil + μ·normalize(kendi tıklama geçmişi),  μ = tıklama / (tıklama + history_prior).
 
-    Soğuk kullanıcıda geçmiş boş → profil (boş/düzgün) baskın: komşu bilgisinin değer katacağı yer.
+    Kanıt ölçüsü TIKLAMA sayısıdır (gösterim değil): tıklama yokken profil kalır. Soğuk kullanıcıda
+    profil düzgün dağılımdır → komşu bilgisinin değer katacağı yer burasıdır.
     """
 
     def __init__(self, history_prior: float = 5.0) -> None:
@@ -22,8 +23,12 @@ class SelfRepresentation(UserRepresentation):
         return n_topics
 
     def represent(self, user_id: int, state: ObservableState) -> FloatArray:
-        # TODO(Hafta 3): n = state.n_interactions(u); μ = n/(n+history_prior); karışımı döndür
-        raise NotImplementedError
+        history = state.history(user_id)
+        clicks = float(history.sum())
+        if clicks <= 0.0:
+            return np.asarray(state.profile(user_id), dtype=np.float64)
+        mu = clicks / (clicks + self.history_prior)
+        return np.asarray((1.0 - mu) * state.profile(user_id) + mu * history / clicks, dtype=np.float64)
 
 
 @REPRESENTATIONS.register("neighbor_augmented")

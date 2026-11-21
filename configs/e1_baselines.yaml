@@ -10,8 +10,8 @@ env_grid:
 agents:
   - {name: random}
   - {name: popularity}
-  - {name: epsilon_greedy, grid: {epsilon: [0.01, 0.05, 0.1, 0.2]}}
-  - {name: ucb1, grid: {c: [0.1, 0.5, 1.0, 2.0]}}
+  - {name: epsilon_greedy, grid: {epsilon: [0.01, 0.03, 0.05, 0.1, 0.2]}}
+  - {name: ucb1, grid: {c: [0.01, 0.03, 0.1, 0.3, 1.0]}}
   - {name: thompson}
-  - {name: linucb, grid: {alpha: [0.1, 0.5, 1.0, 2.0]}}
-  - {name: logistic_ucb}                           # isteğe bağlı (Hafta 5'te yetişirse)
+  - {name: linucb, grid: {alpha: [0.5, 1.0, 2.0, 4.0, 8.0]}}
+# logistic_ucb: isteğe bağlı, gövdesi henüz yok (eklenince buraya konur)

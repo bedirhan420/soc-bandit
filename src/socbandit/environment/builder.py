@@ -4,19 +4,19 @@ Tohum akışları: network, interests, profiles, catalog, bots, arrivals, noise 
 """
 from __future__ import annotations
 
+import numpy as np
+
+from socbandit.bots.injector import BotInjector
 from socbandit.config import EnvConfig
 from socbandit.content.catalog import ContentCatalog, generate_catalog
 from socbandit.core.interfaces import RecEnvironment
 from socbandit.core.registries import CLICK_MODELS, NETWORKS
 from socbandit.core.seeding import SeedManager
-from socbandit.bots.injector import BotInjector
 from socbandit.environment.content_env import ContentRecEnvironment
 from socbandit.environment.noise import NoiseTape, build_arrivals
 from socbandit.networks.stats import describe_graph
 from socbandit.users.interests import HomophilousInterestAssigner, ProfileObserver, measure_homophily
 from socbandit.users.population import GroundTruth, UserPopulation
-
-import numpy as np
 
 
 class EnvironmentBuilder:

@@ -1,4 +1,6 @@
 # AS3: bot oranı × yerleşim × bot tipi × savunma. BA ağında.
+# Ölçüt: TUR BAŞI pişmanlık (regret_rate); kümülatif regret bot oranına göre kendiliğinden küçülür.
+# alpha=4.0 ve c=0.1 (ucb1): tune.yaml; trust_c: tune_trust.yaml (saldırı altında ayarlanır; 0.08 geçici değer).
 extends: base.yaml
 name: e3_bot_robustness
 research_question: AS3
@@ -8,9 +10,9 @@ env_grid:
   bots.behavior: [untargeted_random, targeted_promotion]
 agents:
   - {name: popularity}
-  - {name: ucb1}
-  - {name: linucb, label: linucb_plain}
-  - {name: linucb, label: linucb_trust, params: {weighter: trust_radius, weighter_params: {c: 1.0}}}
-  - {name: net_linucb, label: net_plain, params: {neighbor_weight: 0.5}}
-  - {name: net_linucb, label: net_trust, params: {neighbor_weight: 0.5, weighter: trust_radius, weighter_params: {c: 1.0}}}
+  - {name: ucb1, params: {c: 0.1}}
+  - {name: linucb, label: linucb_plain, params: {alpha: 4.0}}
+  - {name: linucb, label: linucb_trust, params: {alpha: 4.0, trust_c: 0.08}}
+  - {name: net_linucb, label: net_plain, params: {alpha: 4.0, neighbor_weight: 0.5}}
+  - {name: net_linucb, label: net_trust, params: {alpha: 4.0, neighbor_weight: 0.5, trust_c: 0.08}}
 metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity, target_exposure]

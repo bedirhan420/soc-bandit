@@ -29,6 +29,8 @@ def bootstrap_ci(x: FloatArray, level: float = 0.95, n_boot: int = 10_000,
 
 def paired_wilcoxon(a: FloatArray, b: FloatArray) -> float:
     """Aynı tohumlu (CRN) eşleştirilmiş Wilcoxon işaretli sıra testi, iki yönlü p-değeri."""
+    if np.allclose(np.asarray(a, dtype=float) - np.asarray(b, dtype=float), 0.0):
+        return 1.0                                  # tüm farklar sıfır: Wilcoxon tanımsız, fark yok
     return float(stats.wilcoxon(a, b, alternative="two-sided").pvalue)
 
 

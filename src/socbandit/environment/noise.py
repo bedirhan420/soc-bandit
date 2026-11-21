@@ -13,7 +13,7 @@ class NoiseTape:
         self._u = rng.random((horizon, n_items))
 
     def uniforms(self, round_idx: int, arm_ids: IntArray) -> FloatArray:
-        return self._u[round_idx, arm_ids]
+        return np.asarray(self._u[round_idx, arm_ids], dtype=np.float64)
 
 
 def build_arrivals(is_bot: np.ndarray, horizon: int, activity_multiplier: float,

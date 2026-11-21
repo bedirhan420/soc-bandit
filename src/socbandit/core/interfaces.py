@@ -48,6 +48,10 @@ class RecEnvironment(ABC):
     @abstractmethod
     def step(self, obs: Observation, slate: IntArray) -> StepInfo: ...
 
+    def summary(self) -> dict[str, float]:
+        """Dünya özeti (ağ istatistikleri, ölçülen homofili...). Sonuç üst verisine yazılır."""
+        return {}
+
 
 class ClickModel(ABC):
     """P(tıklama | ilgi, içerik). Strateji: sigmoid / doğrusal (model sapması deneyi)."""

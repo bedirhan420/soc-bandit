@@ -33,7 +33,7 @@ class HomophilousInterestAssigner:
         std = np.clip(x.std(axis=0), 1e-12, None)
         x = (x - x.mean(axis=0)) / std * base.std(axis=0) + base.mean(axis=0)
         x = np.clip(x, 1e-6, None)
-        return x / x.sum(axis=1, keepdims=True)
+        return np.asarray(x / x.sum(axis=1, keepdims=True), dtype=np.float64)
 
 
 def measure_homophily(graph: nx.Graph, interests: FloatArray, rng: np.random.Generator,

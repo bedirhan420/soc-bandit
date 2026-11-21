@@ -16,7 +16,7 @@ import yaml
 class NetworkConfig:
     kind: str = "barabasi_albert"            # barabasi_albert | watts_strogatz | snap_ego_facebook
     n_users: int = 500
-    params: dict[str, Any] = field(default_factory=lambda: {"m": 3})
+    params: dict[str, Any] = field(default_factory=dict)   # türe özgü; boş = üretici varsayılanı
 
 
 @dataclass
@@ -38,7 +38,7 @@ class CatalogConfig:
 @dataclass
 class BehaviorConfig:
     click_model: str = "sigmoid"             # sigmoid | linear
-    click_params: dict[str, Any] = field(default_factory=lambda: {"alpha": 8.0, "threshold": 0.90})
+    click_params: dict[str, Any] = field(default_factory=dict)   # modele özgü; boşsa modelin (kalibre) varsayılanı
     acceptance_params: dict[str, Any] = field(default_factory=dict)
 
 
@@ -69,11 +69,21 @@ class AgentConfig:
     grid: dict[str, list[Any]] = field(default_factory=dict)  # ajan hiperparametre ızgarası
 
 
+def _seed_list(spec: Any, default: list[int]) -> list[int]:
+    """{start, count} sözlüğü ya da açık liste -> tohum listesi."""
+    if spec is None:
+        return default
+    if isinstance(spec, dict):
+        return list(range(spec["start"], spec["start"] + spec["count"]))
+    return [int(s) for s in spec]
+
+
 @dataclass
 class ExperimentConfig:
     name: str
     research_question: str = ""
     seeds: list[int] = field(default_factory=lambda: list(range(30)))
+    tuning_seeds: list[int] = field(default_factory=lambda: list(range(10000, 10005)))
     rounds_per_user: int = 40
     slate_size: int = 5
     env: EnvConfig = field(default_factory=EnvConfig)
@@ -93,13 +103,11 @@ class ExperimentConfig:
             behavior=BehaviorConfig(**e.get("behavior", {})),
             bots=BotConfig(**e.get("bots", {})),
         )
-        seeds = d.get("seeds", {"start": 0, "count": 30})
-        seed_list = list(range(seeds["start"], seeds["start"] + seeds["count"])) \
-            if isinstance(seeds, dict) else list(seeds)
         return cls(
             name=d["name"],
             research_question=d.get("research_question", ""),
-            seeds=seed_list,
+            seeds=_seed_list(d.get("seeds"), list(range(30))),
+            tuning_seeds=_seed_list(d.get("tuning_seeds"), list(range(10000, 10005))),
             rounds_per_user=d.get("rounds_per_user", 40),
             slate_size=d.get("slate_size", 5),
             env=env,

@@ -8,8 +8,8 @@ env_grid:
 agents:
   - {name: popularity}
   - {name: epsilon_greedy, grid: {epsilon: [0.01, 0.05, 0.1, 0.2, 0.3]}}
-  - {name: ucb1, grid: {c: [0.1, 0.5, 1.0, 2.0]}}
+  - {name: ucb1, grid: {c: [0.01, 0.1, 0.5, 1.0, 2.0]}}
   - {name: thompson}
-  - {name: linucb, grid: {alpha: [0.1, 0.5, 1.0, 2.0]}}
-  - {name: net_linucb, grid: {alpha: [0.5, 1.0, 2.0]}, params: {neighbor_weight: 0.5}}
+  - {name: linucb, grid: {alpha: [0.5, 1.0, 2.0, 4.0, 8.0]}}
+  - {name: net_linucb, grid: {alpha: [1.0, 2.0, 4.0]}, params: {neighbor_weight: 0.5}}
 metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity]

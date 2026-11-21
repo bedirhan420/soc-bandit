@@ -7,7 +7,7 @@ output_dir: results
 
 env:
   track: content
-  network: {kind: barabasi_albert, n_users: 500, params: {m: 3}}
+  network: {kind: barabasi_albert, n_users: 500, params: {}}   # params türe özgü; boş = üretici varsayılanı (BA m=3, WS k=6,p=.1 -> aynı ortalama derece)
   users:
     n_topics: 5
     homophily: 0.5
@@ -18,16 +18,16 @@ env:
   catalog: {n_items: 50, concentration: 0.2}
   behavior:
     click_model: sigmoid
-    click_params: {alpha: 8.0, threshold: 0.90}   # kalibre: rastgele CTR≈0.113, oracle CTR≈0.513 (scripts/calibrate_click_model.py)
+    click_params: {}   # modele özgü; boş = varsayılan. sigmoid: alpha=8, threshold=0.90 (kalibre: rastgele CTR≈0.113, oracle≈0.513)
   bots: {ratio: 0.0, placement: random, behavior: untargeted_random}
 
 agents:
   - {name: random}
   - {name: popularity}
   - {name: epsilon_greedy, params: {epsilon: 0.1}}
-  - {name: ucb1, params: {c: 1.0}}
+  - {name: ucb1, params: {c: 0.1}}              # tuned (tune.yaml)
   - {name: thompson}
-  - {name: linucb, params: {alpha: 1.0}}
-  - {name: net_linucb, params: {alpha: 1.0, neighbor_weight: 0.5}}
+  - {name: linucb, params: {alpha: 4.0}}          # tuned (tune.yaml)
+  - {name: net_linucb, params: {alpha: 4.0, neighbor_weight: 0.5}}   # alpha: tuned
 
 metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity, cold_start_curve]

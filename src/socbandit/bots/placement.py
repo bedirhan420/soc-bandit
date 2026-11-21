@@ -23,5 +23,15 @@ class HubPlacement(BotPlacement):
         self.centrality = centrality
 
     def select(self, graph: nx.Graph, n_bots: int, rng: np.random.Generator) -> IntArray:
-        # TODO(Hafta 4): derece (veya betweenness) hesapla; rng ile eşitlik kırarak ilk n_bots'u seç
-        raise NotImplementedError
+        n = graph.number_of_nodes()
+        if n_bots > n:
+            raise ValueError("n_bots düğüm sayısını aşamaz")
+        if self.centrality == "degree":
+            score = np.array([graph.degree(u) for u in range(n)], dtype=float)
+        elif self.centrality == "betweenness":
+            centrality = nx.betweenness_centrality(graph)
+            score = np.array([centrality[u] for u in range(n)], dtype=float)
+        else:
+            raise ValueError(f"Bilinmeyen merkezilik: {self.centrality}")
+        order = np.lexsort((rng.random(n), -score))      # önce skor (azalan), eşitlikte rastgele
+        return np.sort(order[:n_bots]).astype(np.int64)

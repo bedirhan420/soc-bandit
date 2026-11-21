@@ -1,0 +1,111 @@
+"""Rapor üretici: results/<deney>/ -> tablolar (CSV/Markdown), karşılaştırmalar ve şekiller."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+from matplotlib.figure import Figure
+
+from socbandit.analysis import plots
+from socbandit.analysis.prepare import prepare
+from socbandit.analysis.summary import (
+    best_agent,
+    bot_degradation_table,
+    network_ablation_table,
+    paired_comparison,
+    summary_table,
+)
+from socbandit.analysis.tables import to_markdown
+from socbandit.experiments.store import ResultStore, slug
+
+_SUMMARY_METRICS = ("regret_final", "regret_rate", "ctr_overall", "ctr_final", "cold_auc", "one_minus_gini",
+                    "ild_mean", "target_exposure")
+_COMPARED_METRICS = ("regret_final", "ctr_overall", "cold_auc", "one_minus_gini")
+_MAX_CONDITION_FIGURES = 12
+
+
+def default_reference(experiment: str) -> str | None:
+    """Deney adına göre varsayılan referans ajan (None = ortalaması en iyi ajan)."""
+    if "e2" in experiment:
+        return "no_network"
+    if "e3" in experiment:
+        return "linucb_plain"
+    return None
+
+
+def _save(fig: Figure, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+
+
+def _write_table(table: pd.DataFrame, folder: Path, name: str) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    table.to_csv(folder / f"{name}.csv", index=False)
+    (folder / f"{name}.md").write_text(to_markdown(table), encoding="utf-8")
+
+
+def analyze_experiment(df: pd.DataFrame, experiment: str, out: Path, reference: str | None = None) -> list[Path]:
+    """Tek deney için tüm çıktıları üretir; üretilen dosyaların listesini döndürür."""
+    df = prepare(df)
+    folder = out / experiment
+    reference = reference or default_reference(experiment)
+    if reference is None or reference not in set(df["agent"]):
+        reference = best_agent(df)
+    for metric in _SUMMARY_METRICS:
+        if metric in df:
+            _write_table(summary_table(df, metric), folder, f"summary_{metric}")
+    has_bots = "cond_bots.ratio" in df
+    metrics = [("regret_rate" if has_bots and m == "regret_final" else m) for m in _COMPARED_METRICS]
+    comparisons = [paired_comparison(df, m, reference) for m in metrics if m in df]
+    comparisons = [c for c in comparisons if not c.empty]
+    if comparisons:
+        _write_table(pd.concat(comparisons, ignore_index=True), folder, f"comparisons_vs_{slug(reference)}")
+
+    conditions = list(dict.fromkeys(df["condition"]))
+    for condition in conditions[:_MAX_CONDITION_FIGURES]:
+        cond_df = df[df["condition"] == condition]
+        tag = slug(condition)
+        if "cum_regret" in cond_df:
+            _save(plots.plot_regret_curves(cond_df, title=f"{experiment} | {condition}"), folder / f"regret__{tag}.png")
+        if "cold_ctr_curve" in cond_df:
+            _save(plots.plot_cold_start_curves(cond_df, title=f"{experiment} | {condition}"),
+                  folder / f"cold__{tag}.png")
+        if {"ctr_overall", "one_minus_gini"} <= set(cond_df.columns) and cond_df["agent"].nunique() > 2:
+            _save(plots.plot_ctr_diversity_pareto(cond_df, title=f"{experiment} | {condition}"),
+                  folder / f"pareto__{tag}.png")
+
+    if "param_neighbor_weight" in df and "cond_users.homophily" in df:        # AS2
+        table = network_ablation_table(df, reference)
+        if not table.empty:
+            _write_table(table.drop(columns=["condition"]), folder, "network_ablation")
+            for kind, part in table.groupby("cond_network.kind") if "cond_network.kind" in table else [("all", table)]:
+                for value in [c for c in ("rel_regret", "rel_cold_auc") if c in part]:
+                    fig = plots.plot_ablation_heatmap(part, "cond_users.homophily", "neighbor_weight", value,
+                                                      title=f"{kind}: ağ destekli − {reference} ({value})",
+                                                      higher_is_better=value == "rel_cold_auc")
+                    _save(fig, folder / f"heatmap__{slug(str(kind))}__{value}.png")
+    if "cond_bots.ratio" in df:                                                # AS3
+        degradation = bot_degradation_table(df)
+        if not degradation.empty:
+            _write_table(degradation.groupby(["agent", "ratio", "placement", "behavior"], dropna=False)
+                         ["degradation"].mean().reset_index(), folder, "bot_degradation")
+            _save(plots.plot_bot_robustness(degradation, title=f"{experiment}: bot dayanıklılığı"),
+                  folder / "bot_robustness.png")
+    return sorted(p for p in folder.rglob("*") if p.is_file())
+
+
+def generate_report(results_dir: str | Path, out_dir: str | Path,
+                    reference: str | None = None) -> dict[str, list[Path]]:
+    """results/ altındaki her deney (manifest.json içeren klasör) için rapor üretir."""
+    results_dir, out_dir = Path(results_dir), Path(out_dir)
+    store = ResultStore(results_dir)
+    produced: dict[str, list[Path]] = {}
+    for manifest in sorted(results_dir.glob("*/manifest.json")):
+        experiment = manifest.parent.name
+        df = store.load_all(experiment)
+        if df.empty:
+            continue
+        produced[experiment] = analyze_experiment(df, experiment, out_dir, reference)
+        count = len(produced[experiment])
+        print(f"[{experiment}] {len(df)} koşu -> {count} dosya ({out_dir / experiment})", flush=True)
+    return produced

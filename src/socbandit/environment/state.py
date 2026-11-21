@@ -8,6 +8,13 @@ from socbandit.core.interfaces import ObservableState
 from socbandit.core.types import BoolArray, FloatArray, IntArray
 
 
+def _readonly(row: FloatArray) -> FloatArray:
+    """Satırın salt-okunur görünümü: ajan gözlenebilir durumu yerinde değiştiremez."""
+    view: FloatArray = np.asarray(row, dtype=np.float64).view()
+    view.flags.writeable = False
+    return view
+
+
 class ObservedStateStore(ObservableState):
     """Profil + gözlenen tıklama histogramı + graf komşulukları.
 
@@ -32,10 +39,10 @@ class ObservedStateStore(ObservableState):
         return int(self._profiles.shape[1])
 
     def profile(self, user_id: int) -> FloatArray:
-        return self._profiles[user_id]
+        return _readonly(self._profiles[user_id])
 
     def history(self, user_id: int) -> FloatArray:
-        return self._history[user_id]
+        return _readonly(self._history[user_id])
 
     def n_interactions(self, user_id: int) -> int:
         return int(self._counts[user_id])

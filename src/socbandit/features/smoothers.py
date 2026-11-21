@@ -23,11 +23,22 @@ class IdentitySmoother(GraphSmoother):
 
 @SMOOTHERS.register("neighbor_mean")
 class NeighborMeanSmoother(GraphSmoother):
-    """z_N(u) = (1/deg(u)) Σ_{v∈N(u)} normalize(h_v)  (derece-normalize komşu ortalaması)."""
+    """z_N(u) = ortalama_{v∈N(u), tıklaması var} normalize(h_v).
+
+    Her komşu bir oy sayılır (tıklama sayısıyla ağırlıklanmaz): çok tıklayan bot tek başına baskın
+    olmaz. Tıklaması olan komşu yoksa düzgün dağılım döner (bilgi yok).
+    """
 
     def smooth(self, user_id: int, state: ObservableState) -> FloatArray:
-        # TODO(Hafta 4): komşu yoksa düzgün dağılım döndür; aksi halde normalize histogramların ortalaması
-        raise NotImplementedError
+        total = np.zeros(state.n_topics)
+        voters = 0
+        for neighbor in state.neighbors(user_id):
+            history = state.history(int(neighbor))
+            clicks = float(history.sum())
+            if clicks > 0.0:
+                total += history / clicks
+                voters += 1
+        return total / voters if voters else np.full(state.n_topics, 1.0 / state.n_topics)
 
 
 @SMOOTHERS.register("laplacian")

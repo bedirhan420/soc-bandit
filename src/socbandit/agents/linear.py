@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from socbandit.agents.utils import top_k_indices
 from socbandit.core.interfaces import BanditAgent, ContextBuilder, SampleWeighter
 from socbandit.core.types import FloatArray, IntArray, Observation
 
@@ -24,11 +25,14 @@ class RidgeState:
 
     def radius(self, x: FloatArray) -> float:
         """sqrt(xᵀ A⁻¹ x) — güven yarıçapı."""
-        raise NotImplementedError  # TODO(Hafta 4)
+        return float(np.sqrt(max(float(x @ self.a_inv @ x), 0.0)))
 
     def update(self, x: FloatArray, reward: float, weight: float = 1.0) -> None:
         """A⁻¹ ← A⁻¹ − w·(A⁻¹x)(A⁻¹x)ᵀ / (1 + w·xᵀA⁻¹x);  b ← b + w·r·x."""
-        raise NotImplementedError  # TODO(Hafta 4)
+        ax = self.a_inv @ x
+        denominator = 1.0 + weight * float(x @ ax)
+        self.a_inv = self.a_inv - (weight / denominator) * np.outer(ax, ax)
+        self.b = self.b + weight * reward * x
 
 
 class LinUCBAgent(BanditAgent):
@@ -36,6 +40,9 @@ class LinUCBAgent(BanditAgent):
 
     Bağımlılıklar enjekte edilir (DIP): ContextBuilder (ağ bilgisi var/yok burada belirlenir),
     SampleWeighter (savunma var/yok). Ağ destekli LinUCB ayrı sınıf DEĞİL, farklı bir builder'dır.
+
+    ÖNEMLİ: update() özellikleri yeniden KURMAZ; select()'te kurulan matrisi kullanır. Ortam tıklamayı
+    step()'te gözlenen duruma yazdığı için yeniden kurmak ödülü bağlama sızdırırdı (geleceği görmek).
     """
 
     name = "linucb"
@@ -48,20 +55,32 @@ class LinUCBAgent(BanditAgent):
         self.weighter: SampleWeighter = weighter or UniformWeighter()
         self._rng = np.random.default_rng(0)
         self._ridge: RidgeState | None = None
+        self._pending: tuple[int, FloatArray] | None = None     # (tur, select'te kurulan X)
 
     def reset(self, rng: np.random.Generator) -> None:
-        self._rng, self._ridge = rng, None          # boyut ilk gözlemde (lazy) belirlenir
+        self._rng, self._ridge, self._pending = rng, None, None   # boyut ilk gözlemde (lazy) belirlenir
 
     def select(self, obs: Observation, k: int) -> IntArray:
-        # TODO(Hafta 4): X = builder.build(obs); ridge lazy init; skor = Xθ + α·sqrt(diag(X A⁻¹ Xᵀ));
-        #                top_k_indices ile k kol seç
-        raise NotImplementedError
+        features = self.builder.build(obs)
+        if self._ridge is None:
+            self._ridge = RidgeState(features.shape[1], self.ridge_lambda)
+        ridge = self._ridge
+        bonus = np.sqrt(np.maximum(((features @ ridge.a_inv) * features).sum(axis=1), 0.0))
+        scores = features @ ridge.theta + self.alpha * bonus
+        self._pending = (obs.round_idx, features)
+        return obs.arm_ids[top_k_indices(scores, k, self._rng)]
 
     def update(self, obs: Observation, slate: IntArray, rewards: FloatArray) -> None:
-        # TODO(Hafta 4): her seçilen kol için x'i yeniden kur; ÖNCE tüm slate için radius'ları tur başındaki
-        #                ridge durumundan hesapla (Cheng 2025: M_{t-1}), SONRA w = weighter.weight(x, radius)
-        #                ile ridge.update(x, r, w) uygula (sıralı güncelleme radius'u değiştirmesin)
-        raise NotImplementedError
+        if self._ridge is None or self._pending is None or self._pending[0] != obs.round_idx:
+            raise RuntimeError("update() aynı turun select() çağrısından sonra gelmeli")
+        features = self._pending[1]
+        position = {int(arm): i for i, arm in enumerate(obs.arm_ids)}
+        rows = [features[position[int(arm)]] for arm in slate]
+        # Cheng 2025: ağırlıklar tur BAŞINDAKİ M_{t-1}'den hesaplanır; önce hepsi, sonra güncelleme.
+        weights = [self.weighter.weight(x, self._ridge.radius(x)) for x in rows]
+        for x, reward, weight in zip(rows, rewards, weights, strict=True):
+            self._ridge.update(x, float(reward), weight)
+        self._pending = None
 
 
 class LogisticUCBAgent(BanditAgent):

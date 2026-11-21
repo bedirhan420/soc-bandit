@@ -1,0 +1,11 @@
+# Savunma eşiği c'nin ayarı: SALDIRI ALTINDA (%20 hub + hedefli bot), ayrık tuning tohumlarıyla.
+# c büyükse ağırlık hep 1 olur (savunma etkisiz: güven yarıçapı ~0.02–0.1'e iner); c çok küçükse zarar verir.
+# Kullanım: socbandit tune configs/tune_trust.yaml   (seçilen değer kenardaysa ızgarayı genişlet)
+extends: base.yaml
+name: tune_trust
+env:
+  bots: {ratio: 0.2, placement: hub, behavior: targeted_promotion}
+agents:
+  - {name: linucb, label: linucb_trust, params: {alpha: 4.0}, grid: {trust_c: [0.02, 0.04, 0.08, 0.16, 0.32]}}
+  - {name: net_linucb, label: net_trust, params: {alpha: 4.0, neighbor_weight: 0.5},
+     grid: {trust_c: [0.02, 0.04, 0.08, 0.16, 0.32]}}

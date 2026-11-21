@@ -32,5 +32,6 @@ class TargetedPromotionBot(BotBehavior):
         return self._targets
 
     def react(self, slate: IntArray, uniforms: FloatArray) -> FloatArray:
-        # TODO(Hafta 4): slate'te hedef olanlara 1.0, diğerlerine uniforms < background_click_prob
-        raise NotImplementedError
+        is_target = np.isin(slate, self._targets)
+        background = (uniforms < self.background_click_prob).astype(np.float64)
+        return np.where(is_target, 1.0, background).astype(np.float64)

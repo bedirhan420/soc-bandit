@@ -1,4 +1,6 @@
-# AS2: ağ bilgisinin katkısı ve soğuk başlangıç. Ablasyon: komşu ağırlığı × homofili × ağ türü/yoğunluk/boyut.
+# AS2: ağ bilgisinin katkısı ve soğuk başlangıç. Ablasyon: komşu ağırlığı × homofili × ağ türü.
+# alpha=4.0: tune.yaml ile ayrık tohumlarda seçildi (linucb ve net_linucb için aynı çıktı).
+# neighbor_weight=0, ağsız LinUCB ile özdeştir (birim testle doğrulanır), bu yüzden ızgarada tekrar edilmez.
 extends: base.yaml
 name: e2_network_ablation
 research_question: AS2
@@ -6,12 +8,11 @@ env_grid:
   users.homophily: [0.0, 0.25, 0.5, 0.75, 0.9]
   network.kind: [barabasi_albert, watts_strogatz]
 agents:
-  - {name: linucb, label: no_network, params: {alpha: 1.0}}
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
   - name: net_linucb
     label: net_mean
-    params: {alpha: 1.0, smoother: neighbor_mean}
-    grid: {neighbor_weight: [0.0, 0.25, 0.5, 0.75, 1.0]}
-  - name: net_linucb
-    label: net_propagation
-    params: {alpha: 1.0, smoother: propagation, neighbor_weight: 0.5}   # isteğe bağlı
-# Tek-faktör ek ablasyonlar (ayrı koşulda): n_users ∈ {200,500,1000}; BA m ∈ {2,3,5}; WS k ∈ {4,6,10}
+    params: {alpha: 4.0, smoother: neighbor_mean}
+    grid: {neighbor_weight: [0.25, 0.5, 0.75, 1.0]}
+# net_propagation / laplacian: isteğe bağlı, gövdeleri henüz yok (eklenince buraya konur).
+# Tek-faktör ek ablasyonlar (ayrı koşuda): n_users ∈ {200,500,1000}; BA m ∈ {2,3,5}; WS k ∈ {4,6,10};
+# history_prior ∈ {1, 5, 25, 1e9} (geçmişin profile karışma gücü)

@@ -1,0 +1,13 @@
+# Duman testi: yalnızca klasik ajanlar (hızlı, saniyeler).
+extends: base.yaml
+name: smoke_classic
+seeds: [0, 1, 2]
+rounds_per_user: 5
+env:
+  network: {kind: barabasi_albert, n_users: 100, params: {m: 3}}
+agents:
+  - {name: random}
+  - {name: popularity}
+  - {name: epsilon_greedy}
+  - {name: ucb1}
+  - {name: thompson}

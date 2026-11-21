@@ -1,0 +1,10 @@
+# Hiperparametre ayarı (yalnız `socbandit tune configs/tune.yaml`; ayrık tuning tohumları 10000+).
+# Kural: seçilen değer ızgaranın KENARINDAYSA ızgarayı genişletip yeniden ayarla (ayar bitmemiştir).
+# Her ajan aynı bütçeyle (5 değer) ayarlanır; net_linucb de kendi alpha'sıyla ayarlanır (adil karşılaştırma).
+extends: base.yaml
+name: tune
+agents:
+  - {name: epsilon_greedy, grid: {epsilon: [0.01, 0.03, 0.05, 0.1, 0.2]}}
+  - {name: ucb1, grid: {c: [0.003, 0.01, 0.03, 0.1, 0.3]}}
+  - {name: linucb, grid: {alpha: [1.0, 2.0, 4.0, 8.0, 16.0]}}
+  - {name: net_linucb, params: {neighbor_weight: 0.5}, grid: {alpha: [1.0, 2.0, 4.0, 8.0, 16.0]}}
