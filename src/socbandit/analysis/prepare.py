@@ -23,6 +23,14 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
         rounds = out["genuine_rounds"] if "genuine_rounds" in out else out.get("meta_horizon")
         if rounds is not None:
             out["regret_rate"] = out["regret_final"] / rounds
+    if "regret_final" in out and (out["agent"] == "random").any():
+        # Rastgele ajana göre normalize regret: 1 = rastgele, 0 = oracle. Aynı koşul+tohumda aynı dünya (CRN)
+        # olduğundan farklı ortamlar (ör. doğrusal ↔ sigmoid tıklama) arasında KARŞILAŞTIRILABİLİR.
+        reference = out[out["agent"] == "random"].set_index(["condition", "seed"])["regret_final"]
+        out["regret_norm"] = [
+            regret / reference.get((condition, seed), np.nan)
+            for regret, condition, seed in zip(out["regret_final"], out["condition"], out["seed"], strict=True)
+        ]
     if "meta_agent_params" in out:
         keys = sorted({k for params in out["meta_agent_params"] for k in params})
         for key in keys:

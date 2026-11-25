@@ -118,3 +118,35 @@ def test_end_to_end_e3_style_report():
         assert {"bot_degradation.csv", "bot_robustness.png", "comparisons_vs_linucb_plain.csv"} <= names
         degradation = pd.read_csv(Path(root) / "report" / "e3_tiny" / "bot_degradation.csv")
         assert set(degradation["placement"]) == {"random", "hub"} and set(degradation["ratio"]) == {0.2}
+
+
+def _misspec_frame(sigmoid_penalty=0.2, seeds=20):
+    rng = np.random.default_rng(1)
+    rows = []
+    for seed in range(seeds):
+        for model, base in (("linear", 0.2), ("sigmoid", 0.2 + sigmoid_penalty)):
+            random_regret = 1000.0 + rng.normal(0, 10)
+            for agent, norm in (("random", 1.0), ("linucb", base + rng.normal(0, 0.01))):
+                rows.append({"condition": f"behavior.click_model={model}", "cond_behavior.click_model": model,
+                             "agent": agent, "seed": seed, "regret_final": norm * random_regret,
+                             "meta_horizon": 100})
+    return pd.DataFrame(rows).assign(cum_regret=lambda d: d["regret_final"].apply(lambda v: np.array([v])))
+
+
+def test_regret_norm_is_relative_to_random_in_same_condition_and_seed():
+    from socbandit.analysis.prepare import prepare
+    df = prepare(_misspec_frame())
+    assert (df.loc[df["agent"] == "random", "regret_norm"] == 1.0).all()
+    assert df.loc[(df["agent"] == "linucb") & (df["cond_behavior.click_model"] == "linear"), "regret_norm"].mean() \
+        == pytest.approx(0.2, abs=0.01)
+
+
+def test_model_misspecification_table_detects_penalty():
+    from socbandit.analysis.prepare import prepare
+    from socbandit.analysis.summary import model_misspecification_table
+    table = model_misspecification_table(prepare(_misspec_frame(0.2)))
+    row = table.iloc[0]
+    assert row["agent"] == "linucb" and row["mean_diff"] == pytest.approx(0.2, abs=0.01)
+    assert row["p_holm"] < 0.001 and row["diff_ci_low"] > 0.15
+    none = model_misspecification_table(prepare(_misspec_frame(0.0))).iloc[0]
+    assert abs(none["mean_diff"]) < 0.01

@@ -11,6 +11,7 @@ from socbandit.analysis.prepare import prepare
 from socbandit.analysis.summary import (
     best_agent,
     bot_degradation_table,
+    model_misspecification_table,
     network_ablation_table,
     paired_comparison,
     summary_table,
@@ -18,7 +19,8 @@ from socbandit.analysis.summary import (
 from socbandit.analysis.tables import to_markdown
 from socbandit.experiments.store import ResultStore, slug
 
-_SUMMARY_METRICS = ("regret_final", "regret_rate", "ctr_overall", "ctr_final", "cold_auc", "one_minus_gini",
+_SUMMARY_METRICS = ("regret_final", "regret_rate", "regret_norm", "ctr_overall", 
+                    "ctr_final", "cold_auc", "one_minus_gini",
                     "ild_mean", "target_exposure")
 _COMPARED_METRICS = ("regret_final", "ctr_overall", "cold_auc", "one_minus_gini")
 _MAX_CONDITION_FIGURES = 12
@@ -30,6 +32,8 @@ def default_reference(experiment: str) -> str | None:
         return "no_network"
     if "e3" in experiment:
         return "linucb_plain"
+    if "e1" in experiment:
+        return "linucb[alpha=4.0]"  # ÖNCEDEN belirlenmiş (tune.yaml)
     return None
 
 
@@ -84,6 +88,10 @@ def analyze_experiment(df: pd.DataFrame, experiment: str, out: Path, reference: 
                                                       title=f"{kind}: ağ destekli − {reference} ({value})",
                                                       higher_is_better=value == "rel_cold_auc")
                     _save(fig, folder / f"heatmap__{slug(str(kind))}__{value}.png")
+    if "cond_behavior.click_model" in df and df["cond_behavior.click_model"].nunique() == 2 and "regret_norm" in df:
+        table = model_misspecification_table(df)                                # AS1 / H1b
+        if not table.empty:
+            _write_table(table, folder, "model_misspecification")
     if "cond_bots.ratio" in df:                                                # AS3
         degradation = bot_degradation_table(df)
         if not degradation.empty:

@@ -49,6 +49,33 @@ def paired_comparison(df: pd.DataFrame, metric: str, reference: str) -> pd.DataF
     return result
 
 
+def model_misspecification_table(df: pd.DataFrame, metric: str = "regret_norm") -> pd.DataFrame:
+    """AS1/H1b: her ajanın sigmoid ve doğrusal tıklama modelindeki normalize regret farkı (AYNI tohum, eşleştirilmiş).
+
+    Fark = sigmoid − doğrusal; pozitif = model sapması ajanı kötüleştiriyor. Normalizasyon (rastgeleye oran) gerekli,
+    çünkü iki ortamın mutlak regret ölçekleri farklıdır.
+    """
+    column = "cond_behavior.click_model"
+    others = [c for c in df.columns if c.startswith("cond_") and c != column]
+    rows = []
+    for keys, group in df[df["agent"] != "random"].groupby(["agent", *others], sort=False, dropna=False):
+        values = {model: g.set_index("seed")[metric] for model, g in group.groupby(column)}
+        if not {"linear", "sigmoid"} <= set(values):
+            continue
+        seeds = values["linear"].index.intersection(values["sigmoid"].index).sort_values()
+        lin, sig = values["linear"].loc[seeds].to_numpy(dtype=float), values["sigmoid"].loc[seeds].to_numpy(dtype=float)
+        low, high = bootstrap_ci(sig - lin)
+        rows.append({**dict(zip(["agent", *others], keys, strict=True)), "n": len(seeds), 
+                     "mean_linear": float(lin.mean()),
+                     "mean_sigmoid": float(sig.mean()), "mean_diff": float((sig - lin).mean()),
+                     "diff_ci_low": low, "diff_ci_high": high, "p_value": paired_wilcoxon(sig, lin),
+                     "d_z": cohens_dz(sig, lin)})
+    result = pd.DataFrame(rows)
+    if not result.empty:
+        result["p_holm"] = holm_adjust(result["p_value"].to_numpy(dtype=float))
+    return result
+
+
 def best_agent(df: pd.DataFrame, metric: str = "regret_final", lower_is_better: bool = True) -> str:
     """Tüm koşullar üzerinden ortalaması en iyi ajan etiketi (referans seçimi için)."""
     means = df.groupby("agent")[metric].mean()
