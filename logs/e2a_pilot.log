@@ -1,0 +1,3 @@
+[e2a_pilot] 900 koşu yapılacak (n_jobs=2)
+[Parallel(n_jobs=2)]: Using backend LokyBackend with 2 concurrent workers.
+[Parallel(n_jobs=2)]: Done  14 tasks      | elapsed:   46.7s

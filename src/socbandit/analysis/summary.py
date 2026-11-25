@@ -83,17 +83,24 @@ def best_agent(df: pd.DataFrame, metric: str = "regret_final", lower_is_better: 
 
 
 def network_ablation_table(df: pd.DataFrame, reference: str) -> pd.DataFrame:
-    """AS2: ağ destekli ajanların ağsız referansa göre GÖRELİ regret ve soğuk-AUC değişimi (koşul × komşu ağırlığı)."""
+    """AS2: ağ destekli ajanların ağsız referansa göre GÖRELİ regret ve soğuk-AUC değişimi.
+
+    Her (koşul × ajan) için bir satır. `variant` ısı haritasının satır etiketidir: sabit ağırlıklı
+    ajanlarda "λ=0.25" gibi, λ'sı olmayanlarda (blok birleştirme, HANS…) ajan etiketi.
+    """
     rows = []
+    has_weight = "param_neighbor_weight" in df
     for condition, cond_df in df.groupby("condition", sort=False):
         ref = cond_df[cond_df["agent"] == reference]
         if ref.empty:
             continue
         for agent, group in cond_df.groupby("agent", sort=False):
-            if agent == reference or "param_neighbor_weight" not in group:
+            if agent == reference:
                 continue
-            row = {"condition": condition, "agent": agent,
-                   "neighbor_weight": float(group["param_neighbor_weight"].iloc[0]),
+            weight = float(group["param_neighbor_weight"].iloc[0]) if has_weight else float("nan")
+            row = {"condition": condition, "agent": agent, "neighbor_weight": weight,
+                   "variant": f"λ={weight:g}" if weight == weight else str(agent),
+                   "n_seeds": int(group["seed"].nunique()) if "seed" in group else len(group),
                    "rel_regret": float(group["regret_final"].mean() / ref["regret_final"].mean() - 1.0)}
             if "cold_auc" in group:
                 row["rel_cold_auc"] = float(group["cold_auc"].mean() / ref["cold_auc"].mean() - 1.0)
@@ -102,6 +109,13 @@ def network_ablation_table(df: pd.DataFrame, reference: str) -> pd.DataFrame:
                     row[column] = group[column].iloc[0]
             rows.append(row)
     return pd.DataFrame(rows)
+
+
+def variant_order(table: pd.DataFrame) -> list[str]:
+    """Isı haritası satır sırası: önce artan λ, sonra λ'sız ajanlar (görünüş sırasıyla)."""
+    weighted = table.dropna(subset=["neighbor_weight"]).sort_values("neighbor_weight")["variant"]
+    others = table[table["neighbor_weight"].isna()]["variant"]
+    return list(dict.fromkeys([*weighted, *others]))
 
 
 def bot_degradation_table(df: pd.DataFrame, metric: str = "regret_rate") -> pd.DataFrame:

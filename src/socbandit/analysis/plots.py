@@ -42,20 +42,29 @@ def plot_regret_curves(df: pd.DataFrame, title: str = "", log_y: bool = False) -
 
 
 def plot_ablation_heatmap(table: pd.DataFrame, x: str, y: str, value: str, title: str = "",
-                          higher_is_better: bool = False) -> Figure:
+                          higher_is_better: bool = False, row_order: list | None = None) -> Figure:
     """AS2: (x × y) ısı haritası; değer = ağsıza göre göreli değişim. MAVİ = iyileşme, KIRMIZI = kötüleşme."""
     pivot = table.pivot_table(index=y, columns=x, values=value, aggfunc="mean").sort_index()
+    if row_order is not None:
+        pivot = pivot.reindex([r for r in row_order if r in pivot.index])
     limit = float(np.nanmax(np.abs(pivot.to_numpy()))) or 1.0
-    fig = Figure(figsize=(6.5, 4.5))
+    fig = Figure(figsize=(6.5, 0.9 + 0.55 * max(pivot.shape[0], 4)))
     ax = fig.subplots()
     image = ax.imshow(pivot.to_numpy(), cmap="RdBu" if higher_is_better else "RdBu_r", vmin=-limit, vmax=limit,
                       aspect="auto")
-    ax.set_xticks(range(len(pivot.columns)), [f"{c:g}" for c in pivot.columns])
-    ax.set_yticks(range(len(pivot.index)), [f"{r:g}" for r in pivot.index])
+
+    def tick(v: object) -> str:
+        return f"{v:g}" if isinstance(v, (int, float, np.floating)) else str(v)
+
+    ax.set_xticks(range(len(pivot.columns)), [tick(c) for c in pivot.columns])
+    ax.set_yticks(range(len(pivot.index)), [tick(r) for r in pivot.index])
     for i in range(pivot.shape[0]):
         for j in range(pivot.shape[1]):
-            strong = abs(pivot.iat[i, j]) > 0.6 * limit
-            ax.text(j, i, f"{pivot.iat[i, j]:+.1%}", ha="center", va="center", fontsize=8,
+            cell = pivot.iat[i, j]
+            if cell != cell:
+                continue
+            strong = abs(cell) > 0.6 * limit
+            ax.text(j, i, f"{cell:+.1%}", ha="center", va="center", fontsize=8,
                     color="white" if strong else "black")
     ax.set(xlabel=x.removeprefix("cond_"), ylabel=y, title=title)
     fig.colorbar(image, ax=ax, label=value)

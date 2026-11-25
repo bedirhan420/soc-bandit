@@ -13,6 +13,7 @@ from socbandit.analysis.summary import (
     bot_degradation_table,
     model_misspecification_table,
     network_ablation_table,
+    variant_order,
     paired_comparison,
     summary_table,
 )
@@ -82,12 +83,18 @@ def analyze_experiment(df: pd.DataFrame, experiment: str, out: Path, reference: 
         table = network_ablation_table(df, reference)
         if not table.empty:
             _write_table(table.drop(columns=["condition"]), folder, "network_ablation")
-            for kind, part in table.groupby("cond_network.kind") if "cond_network.kind" in table else [("all", table)]:
+            order = variant_order(table)
+            # homofili x ekseni; diğer tüm koşul boyutları (ağ türü, profil gürültüsü…) ayrı panel
+            panels = [c for c in table.columns if c.startswith("cond_") and c != "cond_users.homophily"]
+            groups = table.groupby(panels) if panels else [(("all",), table)]
+            for key, part in groups:
+                key = key if isinstance(key, tuple) else (key,)
+                name = ", ".join(f"{c.removeprefix('cond_')}={v}" for c, v in zip(panels, key)) or "all"
                 for value in [c for c in ("rel_regret", "rel_cold_auc") if c in part]:
-                    fig = plots.plot_ablation_heatmap(part, "cond_users.homophily", "neighbor_weight", value,
-                                                      title=f"{kind}: ağ destekli − {reference} ({value})",
-                                                      higher_is_better=value == "rel_cold_auc")
-                    _save(fig, folder / f"heatmap__{slug(str(kind))}__{value}.png")
+                    fig = plots.plot_ablation_heatmap(part, "cond_users.homophily", "variant", value,
+                                                      title=f"{name}\nağ destekli − {reference} ({value})",
+                                                      higher_is_better=value == "rel_cold_auc", row_order=order)
+                    _save(fig, folder / f"heatmap__{slug(name)}__{value}.png")
     if "cond_behavior.click_model" in df and df["cond_behavior.click_model"].nunique() == 2 and "regret_norm" in df:
         table = model_misspecification_table(df)                                # AS1 / H1b
         if not table.empty:
