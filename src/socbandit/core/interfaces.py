@@ -17,6 +17,10 @@ class ObservableState(ABC):
     @property
     @abstractmethod
     def n_topics(self) -> int: ...
+    @property
+    @abstractmethod
+    def n_users(self) -> int:
+        """Gözlenebilir kullanıcı sayısı (global graf düzgünleştiricileri için)."""
     @abstractmethod
     def profile(self, user_id: int) -> FloatArray:
         """Herkese açık (gürültülü / soğuk başlangıçta boş) profil vektörü, (d,)."""

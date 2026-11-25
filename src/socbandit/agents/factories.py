@@ -11,7 +11,11 @@ from socbandit.agents.linear import LinUCBAgent, LogisticUCBAgent
 from socbandit.core.interfaces import BanditAgent, SampleWeighter
 from socbandit.core.registries import AGENTS, REPRESENTATIONS, SMOOTHERS, WEIGHTERS
 from socbandit.features.context import InteractionContextBuilder
-from socbandit.features.representations import NeighborAugmentedRepresentation, SelfRepresentation
+from socbandit.features.representations import (
+    NeighborAugmentedRepresentation,
+    NeighborBlockRepresentation,
+    SelfRepresentation,
+)
 
 
 def _weighter(name: str, params: dict[str, Any] | None, trust_c: float | None = None) -> SampleWeighter:
@@ -40,6 +44,20 @@ def make_net_linucb(alpha: float = 1.0, ridge_lambda: float = 1.0, neighbor_weig
         SelfRepresentation(history_prior),
         SMOOTHERS.create(smoother, **(smoother_params or {})),
         neighbor_weight,
+    )
+    return LinUCBAgent(InteractionContextBuilder(rep), alpha, ridge_lambda,
+                       _weighter(weighter, weighter_params, trust_c))
+
+
+@AGENTS.register("block_linucb")
+def make_block_linucb(alpha: float = 1.0, ridge_lambda: float = 1.0, smoother: str = "neighbor_mean",
+                      smoother_params: dict[str, Any] | None = None, weighter: str = "uniform",
+                      weighter_params: dict[str, Any] | None = None, history_prior: float = 5.0,
+                      trust_c: float | None = None) -> BanditAgent:
+    """Blok birleştirmeli LinUCB: z = [z_self ; smoother(u)], blok ağırlıklarını ridge öğrenir."""
+    rep = NeighborBlockRepresentation(
+        SelfRepresentation(history_prior),
+        SMOOTHERS.create(smoother, **(smoother_params or {})),
     )
     return LinUCBAgent(InteractionContextBuilder(rep), alpha, ridge_lambda,
                        _weighter(weighter, weighter_params, trust_c))

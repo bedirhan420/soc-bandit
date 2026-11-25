@@ -38,6 +38,10 @@ class ObservedStateStore(ObservableState):
     def n_topics(self) -> int:
         return int(self._profiles.shape[1])
 
+    @property
+    def n_users(self) -> int:
+        return int(self._profiles.shape[0])
+
     def profile(self, user_id: int) -> FloatArray:
         return _readonly(self._profiles[user_id])
 

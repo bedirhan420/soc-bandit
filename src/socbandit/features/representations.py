@@ -48,3 +48,24 @@ class NeighborAugmentedRepresentation(UserRepresentation):
         z_inner = self.inner.represent(user_id, state)
         z_graph = self.smoother.smooth(user_id, state)
         return np.asarray((1.0 - lam) * z_inner + lam * z_graph, dtype=np.float64)
+
+
+@REPRESENTATIONS.register("neighbor_block")
+class NeighborBlockRepresentation(UserRepresentation):
+    """z = [z_inner ; smoother(u)]: kullanıcı ve komşu bilgisi AYRI bloklar (DECORATOR).
+
+    Sabit λ ile karıştırmak yerine iki bloğun ağırlığını LinUCB'nin ridge regresyonu öğrenir.
+    Ağırlık tüm kullanıcılar için ortaktır (θ paylaşımlı); kullanıcı başına uyarlama HANS'ın işidir.
+    Bu, sabit ağırlıklı karışıma karşı "ağırlığı veriden öğren" temel karşılaştırmasıdır.
+    """
+
+    def __init__(self, inner: UserRepresentation, smoother: GraphSmoother) -> None:
+        self.inner, self.smoother = inner, smoother
+
+    def dim(self, n_topics: int) -> int:
+        return 2 * self.inner.dim(n_topics)
+
+    def represent(self, user_id: int, state: ObservableState) -> FloatArray:
+        z_inner = self.inner.represent(user_id, state)
+        z_graph = self.smoother.smooth(user_id, state)
+        return np.asarray(np.concatenate([z_inner, z_graph]), dtype=np.float64)

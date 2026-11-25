@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
 
 from socbandit.core.interfaces import GraphSmoother, ObservableState
 from socbandit.core.registries import SMOOTHERS
-from socbandit.core.types import FloatArray
+from socbandit.core.types import BoolArray, FloatArray
 
 
 def _normalized(h: FloatArray) -> FloatArray:
@@ -41,26 +43,113 @@ class NeighborMeanSmoother(GraphSmoother):
         return total / voters if voters else np.full(state.n_topics, 1.0 / state.n_topics)
 
 
-@SMOOTHERS.register("laplacian")
-class LaplacianSmoother(GraphSmoother):
-    """Graf Laplacian düzgünleştirme: Z* = (I + γ L_sym)^{-1} Z  (Gang of Bandits / SemiGraphTS esinli).
+class _GlobalSmoother(GraphSmoother):
+    """Tüm kullanıcıların düzgünleştirilmiş matrisini önbellekleyen ortak taban (Template Method).
 
-    Global işlem: Z matrisini her `refresh_every` turda bir yeniden hesapla ve önbellekle.
+    Alt sınıf yalnız `_compute(Z0, has_clicks, adjacency)` yazar. Matris her `refresh_every`
+    çağrıda bir (ya da durum nesnesi değişince) yeniden hesaplanır; aradaki çağrılar önbellekten
+    okunur. Ajan her koşuda yeniden kurulduğu için önbellek koşular arasında sızmaz.
     """
 
-    def __init__(self, gamma: float = 1.0, refresh_every: int = 500) -> None:
-        self.gamma, self.refresh_every = gamma, refresh_every
+    def __init__(self, refresh_every: int) -> None:
+        if refresh_every < 1:
+            raise ValueError("refresh_every >= 1 olmalı")
+        self.refresh_every = refresh_every
+        self._state_ref: ObservableState | None = None
+        self._adjacency: sp.csr_matrix | None = None
+        self._cache: FloatArray | None = None
+        self._calls_since_refresh = 0
 
     def smooth(self, user_id: int, state: ObservableState) -> FloatArray:
-        raise NotImplementedError  # TODO(Hafta 4, isteğe bağlı): seyrek çözücü (scipy.sparse.linalg.spsolve)
+        if state is not self._state_ref:
+            self._state_ref, self._adjacency, self._cache = state, _adjacency(state), None
+        if self._cache is None or self._calls_since_refresh >= self.refresh_every:
+            z0, has_clicks = _history_matrix(state)
+            assert self._adjacency is not None
+            self._cache = self._compute(z0, has_clicks, self._adjacency)
+            self._calls_since_refresh = 0
+        self._calls_since_refresh += 1
+        return np.array(self._cache[user_id], dtype=np.float64)
+
+    def _compute(self, z0: FloatArray, has_clicks: BoolArray, adjacency: sp.csr_matrix) -> FloatArray:
+        raise NotImplementedError
+
+
+def _adjacency(state: ObservableState) -> sp.csr_matrix:
+    n = state.n_users
+    rows, cols = [], []
+    for u in range(n):
+        nb = state.neighbors(u)
+        rows.append(np.full(nb.size, u, dtype=np.int64))
+        cols.append(np.asarray(nb, dtype=np.int64))
+    r = np.concatenate(rows) if rows else np.zeros(0, dtype=np.int64)
+    c = np.concatenate(cols) if cols else np.zeros(0, dtype=np.int64)
+    return sp.csr_matrix((np.ones(r.size), (r, c)), shape=(n, n))
+
+
+def _history_matrix(state: ObservableState) -> tuple[FloatArray, BoolArray]:
+    """Z0: satırları normalize tıklama histogramı; tıklaması olmayan kullanıcıda düzgün dağılım."""
+    n, d = state.n_users, state.n_topics
+    z0 = np.full((n, d), 1.0 / d)
+    has_clicks = np.zeros(n, dtype=bool)
+    for u in range(n):
+        h = state.history(u)
+        total = float(h.sum())
+        if total > 0.0:
+            z0[u] = h / total
+            has_clicks[u] = True
+    return z0, has_clicks
+
+
+@SMOOTHERS.register("laplacian")
+class LaplacianSmoother(_GlobalSmoother):
+    """Yarı-denetimli Laplacian düzgünleştirme (Gang of Bandits / SemiGraphTS esinli).
+
+    min_Z  Σ_u w_u ||z_u − z0_u||²  +  γ Σ_{(u,v)∈E} ||z_u − z_v||²   ⇒   (W + γL) Z = W Z0
+
+    L = D − A birleşik Laplacian; w_u = 1 (tıklaması var) ya da `unlabeled_weight` (yok). (W + γL)
+    bir M-matrisi olduğundan her satır Z0 satırlarının dışbükey birleşimidir: sonuç olasılık
+    vektörüdür. NeighborMeanSmoother'dan farkı: kullanıcının kendi geçmişini de içerir ve bilgiyi
+    çok adım öteye taşır (2-hop, 3-hop… komşular da etkiler).
+    """
+
+    def __init__(self, gamma: float = 1.0, refresh_every: int = 200, unlabeled_weight: float = 1e-3) -> None:
+        super().__init__(refresh_every)
+        if gamma < 0 or unlabeled_weight <= 0:
+            raise ValueError("gamma >= 0 ve unlabeled_weight > 0 olmalı")
+        self.gamma, self.unlabeled_weight = gamma, unlabeled_weight
+
+    def _compute(self, z0: FloatArray, has_clicks: BoolArray, adjacency: sp.csr_matrix) -> FloatArray:
+        w = np.where(has_clicks, 1.0, self.unlabeled_weight)
+        degree = np.asarray(adjacency.sum(axis=1)).ravel()
+        lap = sp.diags(degree) - adjacency
+        system = (sp.diags(w) + self.gamma * lap).tocsc()
+        z = spla.spsolve(system, w[:, None] * z0)
+        z = np.clip(np.asarray(z).reshape(z0.shape), 0.0, None)
+        return z / z.sum(axis=1, keepdims=True)
 
 
 @SMOOTHERS.register("propagation")
-class PropagationSmoother(GraphSmoother):
-    """k-adım yayılım: Z^{(j+1)} = (1-α)·Â·Z^{(j)} + α·Z^{(0)}  (APPNP benzeri)."""
+class PropagationSmoother(_GlobalSmoother):
+    """k-adım yayılım (APPNP benzeri): Z^{(j+1)} = (1−α)·P·Z^{(j)} + α·Z^{(0)},  P = D^{-1}A.
 
-    def __init__(self, alpha: float = 0.2, hops: int = 2) -> None:
+    `hops` adım sonra kullanıcı, `hops` sıçrama uzaklığa kadar olan komşulardan bilgi alır;
+    α kullanıcının kendi geçmişine geri dönme olasılığıdır. Komşusu olmayan düğüm Z0'da kalır.
+    """
+
+    def __init__(self, alpha: float = 0.2, hops: int = 2, refresh_every: int = 200) -> None:
+        super().__init__(refresh_every)
+        if not 0.0 <= alpha <= 1.0 or hops < 1:
+            raise ValueError("alpha [0,1] aralığında ve hops >= 1 olmalı")
         self.alpha, self.hops = alpha, hops
 
-    def smooth(self, user_id: int, state: ObservableState) -> FloatArray:
-        raise NotImplementedError  # TODO(Hafta 4, isteğe bağlı): hops-sıçramalı komşu ortalaması
+    def _compute(self, z0: FloatArray, has_clicks: BoolArray, adjacency: sp.csr_matrix) -> FloatArray:
+        degree = np.asarray(adjacency.sum(axis=1)).ravel()
+        isolated = degree == 0
+        inv = np.where(isolated, 0.0, 1.0 / np.where(isolated, 1.0, degree))
+        transition = sp.diags(inv) @ adjacency
+        z = z0.copy()
+        for _ in range(self.hops):
+            z = (1.0 - self.alpha) * (transition @ z) + self.alpha * z0
+            z[isolated] = z0[isolated]
+        return z
