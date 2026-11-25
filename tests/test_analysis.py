@@ -150,3 +150,17 @@ def test_model_misspecification_table_detects_penalty():
     assert row["p_holm"] < 0.001 and row["diff_ci_low"] > 0.15
     none = model_misspecification_table(prepare(_misspec_frame(0.0))).iloc[0]
     assert abs(none["mean_diff"]) < 0.01
+
+
+def test_phase_boundary_finds_lowest_homophily_with_a_gain():
+    import pandas as pd
+    from socbandit.analysis.summary import phase_boundary_table
+    rows = []
+    for noise, gains in ((0.0, {0.0: 0.2, 0.5: 0.1, 0.9: -0.1}), (0.6, {0.0: 0.1, 0.5: -0.05, 0.9: -0.2})):
+        for h, best in gains.items():
+            rows += [{"cond_users.profile_noise_sd": noise, "cond_users.homophily": h, "variant": "λ=0.25", "rel_regret": best},
+                     {"cond_users.profile_noise_sd": noise, "cond_users.homophily": h, "variant": "λ=1", "rel_regret": best + 0.3}]
+    out = phase_boundary_table(pd.DataFrame(rows))
+    by_noise = out.groupby("cond_users.profile_noise_sd")["boundary_h"].first()
+    assert by_noise[0.0] == 0.9 and by_noise[0.6] == 0.5
+    assert set(out["best_variant"]) == {"λ=0.25"}

@@ -1,4 +1,4 @@
-# E2a'nın hızlı pilotu: aynı tasarım, 5 tohum (boru hattı ve büyüklük kontrolü için; rapor için değil).
+# E2a'nın hızlı pilotu: aynı tasarım, 3 tohum (boru hattı ve büyüklük kontrolü için; rapor için değil).
 extends: e2a_phase_diagram.yaml
 name: e2a_pilot
-seeds: {start: 0, count: 5}
+seeds: {start: 0, count: 3}

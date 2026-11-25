@@ -1,0 +1,8 @@
+# Faz diyagramı için eklenen ajanların ayarı (tune.yaml ile aynı kural ve bütçe: 5 değer, ayrık tohumlar).
+# Seçilen alpha ızgaranın kenarındaysa ızgara genişletilip yeniden ayarlanır.
+extends: base.yaml
+name: tune_phase
+agents:
+  - {name: block_linucb, label: block_mean, params: {smoother: neighbor_mean}, grid: {alpha: [1.0, 2.0, 4.0, 8.0, 16.0]}}
+  - {name: block_linucb, label: block_laplacian, params: {smoother: laplacian, smoother_params: {gamma: 1.0}}, grid: {alpha: [1.0, 2.0, 4.0, 8.0, 16.0]}}
+  - {name: net_linucb, label: net_laplacian, params: {smoother: laplacian, smoother_params: {gamma: 1.0}, neighbor_weight: 0.5}, grid: {alpha: [1.0, 2.0, 4.0, 8.0, 16.0]}}

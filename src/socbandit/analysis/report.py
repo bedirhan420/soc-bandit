@@ -13,6 +13,7 @@ from socbandit.analysis.summary import (
     bot_degradation_table,
     model_misspecification_table,
     network_ablation_table,
+    phase_boundary_table,
     variant_order,
     paired_comparison,
     summary_table,
@@ -83,6 +84,9 @@ def analyze_experiment(df: pd.DataFrame, experiment: str, out: Path, reference: 
         table = network_ablation_table(df, reference)
         if not table.empty:
             _write_table(table.drop(columns=["condition"]), folder, "network_ablation")
+            boundary = phase_boundary_table(table)
+            if not boundary.empty:
+                _write_table(boundary, folder, "phase_boundary")
             order = variant_order(table)
             # homofili x ekseni; diğer tüm koşul boyutları (ağ türü, profil gürültüsü…) ayrı panel
             panels = [c for c in table.columns if c.startswith("cond_") and c != "cond_users.homophily"]

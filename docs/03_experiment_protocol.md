@@ -30,18 +30,19 @@
 | AS | Hipotez (yönlü, çürütülebilir) | Deney | Faktörler | Karşılaştırma | Çıktı |
 |---|---|---|---|---|---|
 | **AS1** | H1a: LinUCB, UCB1/TS/ε-greedy/popülerlikten daha düşük regret ve yüksek CTR verir. H1b: sigmoid ortamda LinUCB regret'i doğrusal ortama göre **belirgin** yüksektir; lojistik UCB farkı kapatır. | **E1** (+E0 doğrulama) | tıklama modeli {sigmoid, doğrusal} × ağ {BA, WS}; ajan | LinUCB vs her taban (eşleştirilmiş); model sapması = regret(sigmoid) − regret(doğrusal) (aynı tohum) | Fig. regret eğrileri, Tablo ajan×koşul, sapma tablosu |
-| **AS2** | H2a: ağ destekli LinUCB, ağsıza göre özellikle **soğuk** kullanıcılarda daha yüksek erken-CTR sağlar. H2b: kazanç homofili ile artar; homofili=0'da ≈0 veya negatif. H2c: kazanç WS ve BA'da farklıdır. | **E2** | λ=neighbor_weight {0…1} × homofili {0…0.9} × ağ {BA, WS}; ek tek-faktör: n_users {200,500,1000}, BA m {2,3,5}, WS k {4,6,10}; smoother {mean, propagation, laplacian*} | net(λ) − linucb, soğuk alt-küme ve tümü | Isı haritası (λ×h), soğuk başlangıç eğrisi, ağ türü tablosu |
+| **AS2** | H2a: ağ bilgisi yalnızca yeterli homofilide ağsız LinUCB'ye göre pişmanlığı azaltır; düşük homofilide (h ≤ 0,5) her λ'da artırır (faz sınırı). H2b: profil gürültüsü arttıkça faz sınırı daha düşük homofiliye kayar (kendi profili zayıflayan kullanıcı komşuya daha çok muhtaçtır). H2c: ağırlığı veriden öğrenen blok birleştirme, sabit λ'nın en kötü durumundan kaçınır ama en iyi λ'ya ulaşamaz. H2d: çok sıçramalı düzgünleştirme (Laplacian/yayılım) faz sınırını komşu ortalamasına göre değiştirmez; sorun düzgünleştiricide değil sabit ağırlıktadır. | **E2a** faz diyagramı, **E2b** düzgünleştiriciler | E2a: homofili {0…0,9} × ağ {BA, WS} × profil gürültüsü {0; 0,3; 0,6}; λ {0,25…1} + blok. E2b: homofili × ağ; komşu ortalaması, Laplacian λ {0,25…1}, yayılım, blok-Laplacian | ağ destekli − linucb (göreli regret, soğuk AUC; eşleştirilmiş) | Panel ısı haritaları (λ/varyant × h, panel = ağ × gürültü), faz sınırı özeti |
 | **AS3** | H3a: bot oranı arttıkça tüm ajanlar bozulur. H3b: hub yerleşimi, **ağ destekli** LinUCB'yi ağsıza göre **orantısız** daha çok bozar (etkileşim: yerleşim×ağ). H3c: güven-ağırlıklı savunma bozulmayı azaltır, ancak bot=0'da küçük bir maliyeti olabilir (Cheng 2025 Fig. 7); etkisi sınırlı kalabilir çünkü ağırlık güven yarıçapına bağlıdır, bot kimliğine değil. H3d: hedefli botlar popülerlik/UCB1'i en çok yanıltır. | **E3** | bot oranı {0,5,10,20,30%} × yerleşim {rastgele, hub} × bot tipi {hedefsiz, hedefli}; ajan {popülerlik, UCB1, LinUCB±savunma, net±savunma} | göreli bozulma farkı; (yerleşim×ağ) etkileşimi (fark-farkı, bootstrap GA) | Fig. dayanıklılık eğrileri, savunma kazancı tablosu, hedef maruziyeti |
 | **AS4** | H4a: sömürücü ajanlar (popülerlik, düşük ε/c) CTR'ı yüksek, çeşitliliği düşük yapar; CTR–çeşitlilik ters ilişkilidir. H4b: topoloji (BA hub'lı) maruziyet eşitsizliğini WS'ye göre artırır. | **E4** | ağ {BA, WS} × homofili {düşük, yüksek}; keşif parametresi süpürmesi | Spearman(CTR, 1−Gini/ILD); Pareto cephesi | Fig. Pareto, çeşitlilik tablosu |
 | (ops.) | AS1–2 arkadaş önerisi izinde SNAP ego-Facebook'ta tekrarlanır | **E5** | — | kabul oranı | Tek tablo + kısa tartışma |
 
-\* Laplacian/propagation isteğe bağlı; zaman yoksa yalnız `neighbor_mean` ile raporlanıp sınırlılık olarak yazılır.
+Eski `e2_network_ablation` (pilot) arşivde kalır; raporlanan AS2 sonuçları E2a/E2b'den gelir. Laplacian ve yayılım düzgünleştiricileri artık uygulanmış ve test edilmiştir.
 
 ## 4. Ablasyon kaydı (her biri bir YAML anahtarı)
 | Bileşen | Anahtar | Düzeyler |
 |---|---|---|
 | Ağ bilgisi | `net_linucb.neighbor_weight` | 0 (=ağsız), .25, .5, .75, 1 |
-| Düzgünleştirici | `smoother` | identity, neighbor_mean, propagation, (laplacian) |
+| Düzgünleştirici | `smoother` | identity, neighbor_mean, propagation, laplacian |
+| Ağ bilgisinin birleşimi | ajan | sabit λ karışımı (`net_linucb`), blok birleştirme (`block_linucb`), (Hafta 4) HANS |
 | Homofili | `users.homophily` | 0, .25, .5, .75, .9 |
 | Soğuk başlangıç oranı | `users.cold_start_fraction` | 0, .2, .5 |
 | Profil gürültüsü | `users.profile_noise_sd` | 0, .3, .6 |
@@ -56,15 +57,15 @@ Yöntem: **tek-faktör (OFAT) varsayılan etrafında** + yalnızca hipotezli iki
 
 ## 5. Hesaplama bütçesi (ÖLÇÜLMÜŞ: pilot_e2, tam boyut 500 kullanıcı × 20.000 tur)
 Koşu başına ≈ 3,5–4,2 sn (LinUCB / ağ destekli LinUCB; klasik ajanlar ≈ 3 sn). Koşu sayıları YAML'lara göre:
-E1 ≈ 2.160, E2 ≈ 1.500, E3 ≈ 3.060 (ratio=0 tekrarları elenmiş), E4 ≈ 2.400 → **≈ 9.120 koşu ≈ 10 CPU-saat**
-(4 çekirdekte ≈ 2,5 saat). İlk tahmindeki 25–50 CPU-saat aşırı kötümserdi. Gerekirse kesme kaldıraçları:
+E1 ≈ 2.160, E2a = 5.400, E2b = 2.400, E3 ≈ 3.060 (ratio=0 tekrarları elenmiş), E4 ≈ 2.400 → **≈ 15.400 koşu ≈ 16–18 CPU-saat**
+(8 çekirdekte ≈ 2–2,5 saat). E2a'nın 3 tohumluk pilotu: `configs/e2a_pilot.yaml` (540 koşu). İlk tahmindeki 25–50 CPU-saat aşırı kötümserdi. Gerekirse kesme kaldıraçları:
 1. Duyarlılık ızgaralarını 10 tohumla çalıştır, başlık karşılaştırmaları 30 tohumla.
 2. `n_users=300`, `rounds_per_user=30` (geliştirme ve ikincil ızgaralar).
 3. Koşular checkpoint'li (`socbandit run` kesilirse kaldığı yerden devam eder); `--jobs N` ile paralel.
 
 **Ayar protokolü:** `socbandit tune configs/tune.yaml` (ayrık tuning tohumları 10000–10004); savunma eşiği `c` ayrıca SALDIRI ALTINDA
 `configs/tune_trust.yaml` ile ayarlanır (c büyükse ağırlık hep 1 olur: güven yarıçapı ≈ 0,02–0,1'e iner, savunma etkisizleşir).
-**Seçilen değerler:** ε=0,1; UCB1 c=0,1; LinUCB α=4; net_linucb α=4 (hepsi ızgara içinde). Seçilen değer ızgaranın
+**Seçilen değerler:** ε=0,1; UCB1 c=0,1; LinUCB α=4; net_linucb α=4 (hepsi ızgara içinde). Faz diyagramına eklenen ajanlar `configs/tune_phase.yaml` ile aynı bütçeyle ayarlanır. Seçilen değer ızgaranın
 KENARINDAYSA ızgara genişletilip ayar tekrarlanır; her ajan eşit bütçeyle (5 değer) ayarlanır.
 
 ## 6. Geçerlilik tehditleri (rapora)

@@ -118,6 +118,31 @@ def variant_order(table: pd.DataFrame) -> list[str]:
     return list(dict.fromkeys([*weighted, *others]))
 
 
+def phase_boundary_table(table: pd.DataFrame, value: str = "rel_regret") -> pd.DataFrame:
+    """AS2 faz sınırı: her panelde (homofili dışındaki koşul boyutları) ve her homofilide en iyi varyant.
+
+    `boundary_h`: en iyi varyantın ağsızdan daha düşük pişmanlık verdiği (value < 0) EN DÜŞÜK homofili;
+    hiçbir homofilide geçemiyorsa NaN. H2b bu sütunun profil gürültüsüyle nasıl kaydığına bakar.
+    """
+    if table.empty or "cond_users.homophily" not in table:
+        return pd.DataFrame()
+    panels = [c for c in table.columns if c.startswith("cond_") and c != "cond_users.homophily"]
+    rows = []
+    for key, part in (table.groupby(panels) if panels else [((), table)]):
+        key = key if isinstance(key, tuple) else (key,)
+        base = dict(zip(panels, key))
+        boundary = float("nan")
+        for h, cell in part.groupby("cond_users.homophily"):
+            best = cell.loc[cell[value].idxmin()]
+            rows.append({**base, "homophily": float(h), "best_variant": best["variant"],
+                         f"best_{value}": float(best[value]), "any_gain": bool(best[value] < 0)})
+            if best[value] < 0 and boundary != boundary:
+                boundary = float(h)
+        for row in rows[-part["cond_users.homophily"].nunique():]:
+            row["boundary_h"] = boundary
+    return pd.DataFrame(rows)
+
+
 def bot_degradation_table(df: pd.DataFrame, metric: str = "regret_rate") -> pd.DataFrame:
     """AS3: her ajanın bot yokken (ratio=0) AYNI tohumdaki değerine göre göreli bozulması (eşleştirilmiş).
 
