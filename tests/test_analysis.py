@@ -164,3 +164,12 @@ def test_phase_boundary_finds_lowest_homophily_with_a_gain():
     by_noise = out.groupby("cond_users.profile_noise_sd")["boundary_h"].first()
     assert by_noise[0.0] == 0.9 and by_noise[0.6] == 0.5
     assert set(out["best_variant"]) == {"λ=0.25"}
+
+
+def test_phase_boundary_ignores_shuffled_controls():
+    import pandas as pd
+    from socbandit.analysis.summary import phase_boundary_table
+    rows = [{"cond_users.homophily": 0.0, "agent": "block_mean", "variant": "block_mean", "rel_regret": 0.1},
+            {"cond_users.homophily": 0.0, "agent": "block_shuffled", "variant": "block_shuffled", "rel_regret": -0.5}]
+    out = phase_boundary_table(pd.DataFrame(rows))
+    assert out["best_variant"].tolist() == ["block_mean"] and out["boundary_h"].isna().all()

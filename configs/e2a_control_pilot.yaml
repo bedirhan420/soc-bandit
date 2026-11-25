@@ -1,0 +1,14 @@
+# Kontrol pilotu: blok ajanının düşük homofilideki kazancı sosyal yapıdan mı, popülasyon ön bilgisinden mi?
+# Gerçek graf vs derece-korumalı rastgele yeniden bağlanmış graf (aynı dünyalar, 3 tohum).
+extends: base.yaml
+name: e2a_control_pilot
+seeds: {start: 0, count: 3}
+env_grid:
+  users.homophily: [0.0, 0.9]
+  users.profile_noise_sd: [0.0, 0.6]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - {name: block_linucb, label: block_mean, params: {alpha: 8.0, smoother: neighbor_mean}}
+  - {name: block_linucb, label: block_shuffled, params: {alpha: 8.0, smoother: shuffled_neighbor_mean}}
+  - {name: net_linucb, label: net_mean_w0.25, params: {alpha: 4.0, smoother: neighbor_mean, neighbor_weight: 0.25}}
+  - {name: net_linucb, label: net_shuffled_w0.25, params: {alpha: 4.0, smoother: shuffled_neighbor_mean, neighbor_weight: 0.25}}

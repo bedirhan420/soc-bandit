@@ -118,14 +118,19 @@ def variant_order(table: pd.DataFrame) -> list[str]:
     return list(dict.fromkeys([*weighted, *others]))
 
 
-def phase_boundary_table(table: pd.DataFrame, value: str = "rel_regret") -> pd.DataFrame:
+def phase_boundary_table(table: pd.DataFrame, value: str = "rel_regret",
+                         exclude: tuple[str, ...] = ("shuffled",)) -> pd.DataFrame:
     """AS2 faz sınırı: her panelde (homofili dışındaki koşul boyutları) ve her homofilide en iyi varyant.
 
     `boundary_h`: en iyi varyantın ağsızdan daha düşük pişmanlık verdiği (value < 0) EN DÜŞÜK homofili;
     hiçbir homofilide geçemiyorsa NaN. H2b bu sütunun profil gürültüsüyle nasıl kaydığına bakar.
+    Adında `exclude` geçen varyantlar (karıştırılmış graf kontrolleri) "en iyi" seçiminde yer almaz.
     """
     if table.empty or "cond_users.homophily" not in table:
         return pd.DataFrame()
+    if exclude:
+        names = table["agent"] if "agent" in table else table["variant"]
+        table = table[~names.astype(str).str.contains("|".join(exclude))]
     panels = [c for c in table.columns if c.startswith("cond_") and c != "cond_users.homophily"]
     rows = []
     for key, part in (table.groupby(panels) if panels else [((), table)]):

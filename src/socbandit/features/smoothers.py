@@ -1,13 +1,14 @@
 """Graf düzgünleştirme stratejileri: komşu ortalaması, Laplacian, yayılım."""
 from __future__ import annotations
 
+import networkx as nx
 import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 
 from socbandit.core.interfaces import GraphSmoother, ObservableState
 from socbandit.core.registries import SMOOTHERS
-from socbandit.core.types import BoolArray, FloatArray
+from socbandit.core.types import BoolArray, FloatArray, IntArray
 
 
 def _normalized(h: FloatArray) -> FloatArray:
@@ -153,3 +154,66 @@ class PropagationSmoother(_GlobalSmoother):
             z = (1.0 - self.alpha) * (transition @ z) + self.alpha * z0
             z[isolated] = z0[isolated]
         return z
+
+
+@SMOOTHERS.register("shuffled_neighbor_mean")
+class ShuffledNeighborMeanSmoother(GraphSmoother):
+    """KONTROL: derece-korumalı rastgele yeniden bağlanmış grafta komşu ortalaması.
+
+    Gerçek graf, çift-kenar takasıyla (double edge swap) yeniden bağlanır: her kullanıcının derecesi
+    aynı kalır, ama komşular artık rastgeledir (homofili yok olur). Ağ destekli bir ajanın kazancı bu
+    kontrolde de sürüyorsa, kazanç sosyal yapıdan değil, başka kullanıcıların tıklamalarındaki
+    popülasyon düzeyindeki bilgiden (genel ön bilgi) gelmektedir.
+    """
+
+    def __init__(self, seed: int = 0, swaps_per_edge: int = 10) -> None:
+        self.seed, self.swaps_per_edge = seed, swaps_per_edge
+        self._state_ref: ObservableState | None = None
+        self._neighbors: list[IntArray] = []
+        self._inner = NeighborMeanSmoother()
+
+    def _rewire(self, state: ObservableState) -> list[IntArray]:
+        graph = nx.Graph()
+        graph.add_nodes_from(range(state.n_users))
+        for u in range(state.n_users):
+            graph.add_edges_from((u, int(v)) for v in state.neighbors(u) if u < int(v))
+        n_edges = graph.number_of_edges()
+        if n_edges >= 2:
+            nx.double_edge_swap(graph, nswap=self.swaps_per_edge * n_edges,
+                                max_tries=100 * self.swaps_per_edge * n_edges, seed=self.seed)
+        return [np.fromiter(graph.neighbors(u), dtype=np.int64) for u in range(state.n_users)]
+
+    def smooth(self, user_id: int, state: ObservableState) -> FloatArray:
+        if state is not self._state_ref:
+            self._state_ref, self._neighbors = state, self._rewire(state)
+        return self._inner.smooth(user_id, _RewiredView(state, self._neighbors))
+
+
+class _RewiredView(ObservableState):
+    """Durumu komşuluk listesi değiştirilmiş hâliyle gösteren salt-okunur sarmalayıcı (Proxy)."""
+
+    def __init__(self, state: ObservableState, neighbors: list[IntArray]) -> None:
+        self._state, self._nb = state, neighbors
+
+    @property
+    def n_topics(self) -> int:
+        return self._state.n_topics
+
+    @property
+    def n_users(self) -> int:
+        return self._state.n_users
+
+    def profile(self, user_id: int) -> FloatArray:
+        return self._state.profile(user_id)
+
+    def history(self, user_id: int) -> FloatArray:
+        return self._state.history(user_id)
+
+    def n_interactions(self, user_id: int) -> int:
+        return self._state.n_interactions(user_id)
+
+    def neighbors(self, user_id: int) -> IntArray:
+        return self._nb[user_id]
+
+    def degree(self, user_id: int) -> int:
+        return int(self._nb[user_id].size)

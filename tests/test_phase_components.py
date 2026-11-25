@@ -118,3 +118,22 @@ def test_block_representation_concatenates_self_and_graph_blocks():
 def test_new_agents_are_registered_and_buildable(smoother):
     assert AGENTS.create("block_linucb", alpha=1.0, smoother=smoother) is not None
     assert AGENTS.create("net_linucb", alpha=1.0, neighbor_weight=0.5, smoother=smoother) is not None
+
+
+# ───────────── karıştırılmış graf kontrolü ─────────────
+def test_shuffled_control_preserves_degrees_but_changes_neighbors():
+    from socbandit.features.smoothers import ShuffledNeighborMeanSmoother
+    st = _state(nx.barabasi_albert_graph(60, 3, seed=2))
+    sm = ShuffledNeighborMeanSmoother(seed=1)
+    sm.smooth(0, st)
+    assert [nb.size for nb in sm._neighbors] == [st.degree(u) for u in range(60)]
+    changed = sum(set(sm._neighbors[u]) != set(st.neighbors(u)) for u in range(60))
+    assert changed > 40
+
+
+def test_shuffled_control_is_deterministic_per_seed():
+    from socbandit.features.smoothers import ShuffledNeighborMeanSmoother
+    st = _state(nx.barabasi_albert_graph(40, 2, seed=3))
+    a, b = ShuffledNeighborMeanSmoother(seed=5), ShuffledNeighborMeanSmoother(seed=5)
+    a.smooth(0, st); b.smooth(0, st)
+    assert all(set(x) == set(y) for x, y in zip(a._neighbors, b._neighbors))
