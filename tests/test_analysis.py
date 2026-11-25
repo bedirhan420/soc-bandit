@@ -173,3 +173,19 @@ def test_phase_boundary_ignores_shuffled_controls():
             {"cond_users.homophily": 0.0, "agent": "block_shuffled", "variant": "block_shuffled", "rel_regret": -0.5}]
     out = phase_boundary_table(pd.DataFrame(rows))
     assert out["best_variant"].tolist() == ["block_mean"] and out["boundary_h"].isna().all()
+
+
+def test_ablation_keeps_agents_with_the_same_weight_apart():
+    import pandas as pd
+    from socbandit.analysis.summary import network_ablation_table, variant_order
+    rows = []
+    for seed in (0, 1):
+        rows += [{"condition": "c", "seed": seed, "agent": "no_network", "regret_final": 100.0, "param_neighbor_weight": float("nan")},
+                 {"condition": "c", "seed": seed, "agent": "net_mean[neighbor_weight=0.25]", "regret_final": 90.0, "param_neighbor_weight": 0.25},
+                 {"condition": "c", "seed": seed, "agent": "net_shuffled[neighbor_weight=0.25]", "regret_final": 110.0, "param_neighbor_weight": 0.25},
+                 {"condition": "c", "seed": seed, "agent": "block_mean", "regret_final": 95.0, "param_neighbor_weight": float("nan")}]
+    table = network_ablation_table(pd.DataFrame(rows), "no_network")
+    by_variant = table.set_index("variant")["rel_regret"]
+    assert by_variant["net_mean λ=0.25"] == pytest.approx(-0.10)
+    assert by_variant["net_shuffled λ=0.25"] == pytest.approx(0.10)
+    assert variant_order(table) == ["net_mean λ=0.25", "block_mean", "net_shuffled λ=0.25"]

@@ -98,8 +98,11 @@ def network_ablation_table(df: pd.DataFrame, reference: str) -> pd.DataFrame:
             if agent == reference:
                 continue
             weight = float(group["param_neighbor_weight"].iloc[0]) if has_weight else float("nan")
+            base = str(agent).split("[", 1)[0]
             row = {"condition": condition, "agent": agent, "neighbor_weight": weight,
-                   "variant": f"λ={weight:g}" if weight == weight else str(agent),
+                   # λ'lı ajanlarda etiket = taban ad + λ: aynı λ ile koşulan iki ajan (ör. gerçek graf ve
+                   # karıştırılmış graf kontrolü) aynı satıra düşüp ortalanmasın.
+                   "variant": f"{base} λ={weight:g}" if weight == weight else str(agent),
                    "n_seeds": int(group["seed"].nunique()) if "seed" in group else len(group),
                    "rel_regret": float(group["regret_final"].mean() / ref["regret_final"].mean() - 1.0)}
             if "cold_auc" in group:
@@ -111,11 +114,15 @@ def network_ablation_table(df: pd.DataFrame, reference: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def variant_order(table: pd.DataFrame) -> list[str]:
-    """Isı haritası satır sırası: önce artan λ, sonra λ'sız ajanlar (görünüş sırasıyla)."""
-    weighted = table.dropna(subset=["neighbor_weight"]).sort_values("neighbor_weight")["variant"]
-    others = table[table["neighbor_weight"].isna()]["variant"]
-    return list(dict.fromkeys([*weighted, *others]))
+def variant_order(table: pd.DataFrame, controls: tuple[str, ...] = ("shuffled",)) -> list[str]:
+    """Isı haritası satır sırası: asıl ajanlar (λ'lılar artan λ ile, sonra λ'sızlar), en altta kontroller."""
+    def key(row: pd.Series) -> tuple[int, int, float, int]:
+        is_control = any(c in str(row["agent"]) for c in controls)
+        weight = row["neighbor_weight"]
+        return (int(is_control), int(weight != weight), weight if weight == weight else 0.0, row.name)
+    rows = table.drop_duplicates("variant")
+    ordered = sorted((r for _, r in rows.iterrows()), key=key)
+    return [str(r["variant"]) for r in ordered]
 
 
 def phase_boundary_table(table: pd.DataFrame, value: str = "rel_regret",
