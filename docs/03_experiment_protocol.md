@@ -65,7 +65,7 @@ E1 ≈ 2.160, E2a = 5.400, E2b = 2.400, E3 ≈ 3.060 (ratio=0 tekrarları elenmi
 
 **Ayar protokolü:** `socbandit tune configs/tune.yaml` (ayrık tuning tohumları 10000–10004); savunma eşiği `c` ayrıca SALDIRI ALTINDA
 `configs/tune_trust.yaml` ile ayarlanır (c büyükse ağırlık hep 1 olur: güven yarıçapı ≈ 0,02–0,1'e iner, savunma etkisizleşir).
-**Seçilen değerler:** ε=0,1; UCB1 c=0,1; LinUCB α=4; net_linucb α=4 (hepsi ızgara içinde). Faz diyagramına eklenen ajanlar `configs/tune_phase.yaml` ile aynı bütçeyle ayarlanır. Seçilen değer ızgaranın
+**Seçilen değerler:** ε=0,1; UCB1 c=0,1; LinUCB α=4; net_linucb α=4 (hepsi ızgara içinde). Faz diyagramına eklenen ajanlar `configs/tune_phase.yaml` ile aynı bütçeyle ayarlandı: block_linucb α=8 (komşu ortalaması ve Laplacian), Laplacian karışımlı net_linucb α=4. Seçilen değer ızgaranın
 KENARINDAYSA ızgara genişletilip ayar tekrarlanır; her ajan eşit bütçeyle (5 değer) ayarlanır.
 
 ## 6. Geçerlilik tehditleri (rapora)

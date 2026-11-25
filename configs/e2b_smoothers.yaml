@@ -16,4 +16,4 @@ agents:
     params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}
     grid: {neighbor_weight: [0.25, 0.5, 0.75, 1.0]}
   - {name: net_linucb, label: net_propagation_w0.5, params: {alpha: 4.0, smoother: propagation, smoother_params: {alpha: 0.2, hops: 2}, neighbor_weight: 0.5}}
-  - {name: block_linucb, label: block_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}}
+  - {name: block_linucb, label: block_laplacian, params: {alpha: 8.0, smoother: laplacian, smoother_params: {gamma: 1.0}}}
