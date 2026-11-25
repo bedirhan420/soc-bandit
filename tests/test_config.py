@@ -33,3 +33,20 @@ def test_set_by_path_on_env():
 
 def test_seed_count():
     assert len(load_config(CONFIGS / "e1_baselines.yaml").seeds) == 30
+
+
+def test_nested_extends_inherits_from_every_ancestor(tmp_path):
+    (tmp_path / "base.yaml").write_text("name: base\nmetrics: [ctr]\nslate_size: 3\n", encoding="utf-8")
+    (tmp_path / "mid.yaml").write_text("extends: base.yaml\nname: mid\nagents: [{name: random}]\n", encoding="utf-8")
+    (tmp_path / "leaf.yaml").write_text("extends: mid.yaml\nname: leaf\nseeds: {start: 0, count: 2}\n", encoding="utf-8")
+    cfg = load_config(tmp_path / "leaf.yaml")
+    assert cfg.name == "leaf" and cfg.metrics == ["ctr"] and cfg.slate_size == 3
+    assert [a.name for a in cfg.agents] == ["random"] and len(cfg.seeds) == 2
+
+
+def test_cyclic_extends_is_rejected(tmp_path):
+    import pytest
+    (tmp_path / "a.yaml").write_text("extends: b.yaml\nname: a\n", encoding="utf-8")
+    (tmp_path / "b.yaml").write_text("extends: a.yaml\nname: b\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="Döngüsel"):
+        load_config(tmp_path / "a.yaml")

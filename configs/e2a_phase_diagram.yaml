@@ -1,0 +1,20 @@
+# AS2 (yeni çerçeve): faz diyagramı. Sosyal graf bilgisi hangi koşulda yardım eder, hangisinde zarar verir?
+# Boyutlar: homofili × ağ türü × profil gürültüsü (tam faktöriyel) ve komşu ağırlığı λ (ajan ızgarası).
+# Profil gürültüsü ablasyonu: soğuk/sıcak kullanıcıların gözlenebilir profili ne kadar bilgi taşıyor?
+# Gürültü arttıkça kendi profiline güvenmek zorlaşır; faz sınırı (ağın yardım ettiği bölge) kaymalı.
+# alpha=4.0: tune.yaml ile seçildi (linucb ve net_linucb). block_linucb için ayrı ayar: tune_phase.yaml.
+# Maliyet: 30 koşul × 6 ajan × 30 tohum = 5400 koşu ≈ 6,5 sn/koşu → ~10 sa CPU (8 çekirdekte ~1,3 sa).
+extends: base.yaml
+name: e2a_phase_diagram
+research_question: AS2
+env_grid:
+  users.homophily: [0.0, 0.25, 0.5, 0.75, 0.9]
+  network.kind: [barabasi_albert, watts_strogatz]
+  users.profile_noise_sd: [0.0, 0.3, 0.6]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - name: net_linucb
+    label: net_mean
+    params: {alpha: 4.0, smoother: neighbor_mean}
+    grid: {neighbor_weight: [0.25, 0.5, 0.75, 1.0]}
+  - {name: block_linucb, label: block_mean, params: {alpha: 4.0, smoother: neighbor_mean}}

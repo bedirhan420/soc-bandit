@@ -133,15 +133,22 @@ def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]
     return out
 
 
-def load_config(path: str | Path) -> ExperimentConfig:
-    """YAML'ı yükler; `extends: base.yaml` varsa önce temeli yükleyip üzerine yazar."""
-    path = Path(path)
+def _load_raw(path: Path, seen: tuple[Path, ...] = ()) -> dict[str, Any]:
+    """`extends` zincirini özyinelemeli çözer (çocuk → ebeveyn → … → base); döngüye karşı korumalı."""
+    resolved = path.resolve()
+    if resolved in seen:
+        chain = " → ".join(p.name for p in (*seen, resolved))
+        raise ValueError(f"Döngüsel extends: {chain}")
     raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     parent = raw.pop("extends", None)
     if parent:
-        base_raw = yaml.safe_load((path.parent / parent).read_text(encoding="utf-8")) or {}
-        raw = deep_merge(base_raw, raw)
-    return ExperimentConfig.from_dict(raw)
+        raw = deep_merge(_load_raw(path.parent / parent, (*seen, resolved)), raw)
+    return raw
+
+
+def load_config(path: str | Path) -> ExperimentConfig:
+    """YAML'ı yükler; `extends:` zinciri varsa (ör. pilot → e2a → base) önce ataları yükleyip üzerine yazar."""
+    return ExperimentConfig.from_dict(_load_raw(Path(path)))
 
 
 def set_by_path(target: Any, dotted: str, value: Any) -> None:

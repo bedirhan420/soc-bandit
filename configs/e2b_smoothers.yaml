@@ -1,0 +1,19 @@
+# AS2 ek: sorun komşu ortalamasında mı, graf bilgisinin kendisinde mi?
+# Aynı dünyalarda (ortak rastgele sayılar) farklı düzgünleştiriciler: komşu ortalaması (1 sıçrama),
+# Laplacian (yarı-denetimli, çok sıçrama) ve APPNP benzeri yayılım. Profil gürültüsü varsayılan (0.3).
+# Maliyet: 10 koşul × 8 ajan × 30 tohum = 2400 koşu → ~4,3 sa CPU.
+extends: base.yaml
+name: e2b_smoothers
+research_question: AS2
+env_grid:
+  users.homophily: [0.0, 0.25, 0.5, 0.75, 0.9]
+  network.kind: [barabasi_albert, watts_strogatz]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - {name: net_linucb, label: net_mean_w0.25, params: {alpha: 4.0, smoother: neighbor_mean, neighbor_weight: 0.25}}
+  - name: net_linucb
+    label: net_laplacian
+    params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}
+    grid: {neighbor_weight: [0.25, 0.5, 0.75, 1.0]}
+  - {name: net_linucb, label: net_propagation_w0.5, params: {alpha: 4.0, smoother: propagation, smoother_params: {alpha: 0.2, hops: 2}, neighbor_weight: 0.5}}
+  - {name: block_linucb, label: block_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}}
