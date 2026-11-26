@@ -1,0 +1,24 @@
+# Hafta 5 / AS3: graf bir saldırı yüzeyi mi? Kamuflajlı bot (gerçek kullanıcı gibi tıklar + hedefi taşır) ile
+# klasik hedefli bot, rastgele ve hub yerleşiminde; ağ kullanan ve kullanmayan ajanlar, güven ağırlığı açık/kapalı.
+# ÖN-KAYIT: docs/03_experiment_protocol.md, H5a–H5d (koşulmadan önce yazıldı). Tüm ajanlar α = 4 (E2c dersi).
+# Ölçüt: TUR BAŞI pişmanlık (regret_rate); bozulma = aynı ajan/tohum/homofilide bot yokken (ratio=0) değere göre.
+# ratio=0 koşulları yerleşim × davranış için tek kez koşulur (koşucu yinelenen dünyaları birleştirir).
+# Maliyet: 26 benzersiz koşul × 8 ajan × 30 tohum = 6240 koşu (~1,5–2 sa, 8 çekirdek).
+extends: base.yaml
+name: e3b_camouflage
+research_question: AS3
+env_grid:
+  users.homophily: [0.5, 0.9]
+  bots.ratio: [0.0, 0.05, 0.10, 0.20]
+  bots.placement: [random, hub]
+  bots.behavior: [targeted_promotion, camouflage]
+agents:
+  - {name: linucb, label: linucb_plain, params: {alpha: 4.0}}
+  - {name: linucb, label: linucb_trust, params: {alpha: 4.0, trust_c: 0.04}}
+  - {name: net_linucb, label: net_plain, params: {alpha: 4.0, neighbor_weight: 0.5}}
+  - {name: net_linucb, label: net_trust, params: {alpha: 4.0, neighbor_weight: 0.5, trust_c: 0.04}}
+  - {name: block_linucb, label: block_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}}
+  - {name: hans_linucb, label: hans_mean, params: {alpha: 4.0}}
+  - {name: hans_gate_linucb, label: hansg_mean, params: {alpha: 4.0}}
+  - {name: hans_gate_linucb, label: hansg_trust, params: {alpha: 4.0, trust_c: 0.04}}
+metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity, target_exposure, cold_start_curve]

@@ -1,0 +1,25 @@
+# ÖN-KAYITLI DOĞRULAMA (Hafta 4, 26.11; koşulmadan önce yazıldı — hipotezler docs/03_experiment_protocol.md, H4a–H4d)
+# HANS-G (agents/hans_gate.py), E2c sonuçlarına bakılarak tasarlandı; bu yüzden E2c'nin tohumları (0–29) ve
+# teşhisin tohumları (0–2) KULLANILMAZ: hiç kullanılmamış 100–129 tohumları. Koşullar ve rakipler E2c ile aynı.
+# HANS-G'nin parametreleri (warmup=200, halflife=2000, min_lambda=0.01) önceden seçildi, ayarlanmadı.
+# Maliyet: 30 koşul × 9 ajan × 30 tohum = 8100 koşu (~2–2,5 sa, 8 çekirdek).
+extends: base.yaml
+name: e2d_hansg_validation
+research_question: AS2
+seeds: {start: 100, count: 30}
+env_grid:
+  users.homophily: [0.0, 0.25, 0.5, 0.75, 0.9]
+  network.kind: [barabasi_albert, watts_strogatz]
+  users.profile_noise_sd: [0.0, 0.3, 0.6]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - name: net_linucb
+    label: net_mean
+    params: {alpha: 4.0, smoother: neighbor_mean}
+    grid: {neighbor_weight: [0.25, 0.5]}
+  - {name: net_linucb, label: net_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}, neighbor_weight: 0.25}}
+  - {name: block_linucb, label: block_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}}
+  - {name: hans_linucb, label: hans_mean, params: {alpha: 4.0}}
+  - {name: hans_linucb, label: hans_self, params: {alpha: 4.0, use_neighbors: false}}
+  - {name: hans_gate_linucb, label: hansg_mean, params: {alpha: 4.0}}
+  - {name: hans_gate_linucb, label: hansg_shuffled, params: {alpha: 4.0, shuffled: true}}

@@ -1,0 +1,32 @@
+# AS2 / Hafta 4: HANS-LinUCB faz diyagramında. Soru: kullanıcı başına kestirilen komşu ağırlığı, sabit λ'nın
+# iki bedelini (düşük homofilide zarar, yüksek homofilide seyreltme) ödemeden sosyal bilgiyi alabiliyor mu?
+# Koşullar E2a ile aynı (30 koşul, aynı tohumlar → ortak rastgele sayılar; E2a ile hücre hücre karşılaştırılabilir).
+# Rakipler E2a/E2b'nin en güçlüleri, AYNI deneyde yeniden koşulur (eşleştirilmiş test için şart):
+#   sabit λ (0.25, 0.5; yüksek homofilide en iyi) · Laplacian λ=0.25 ve blok Laplacian (düşük homofilide en güvenli)
+# Ablasyon ve kontrol:
+#   hans_self      = aynı öz-kestirim, komşusuz  → HANS'ın kazancının ne kadarı komşudan, ne kadarı daha iyi öz-kestirimden?
+#   hans_shuffled  = derece-korumalı karıştırılmış graf → sosyal katkı (social_contribution tablosu, hans_mean ↔ hans_shuffled)
+# alpha: TÜM ajanlarda 4 (ağsız referansla aynı). Gerekçe (e2c_pilot, 26.11): α=8 profil gürültüsüz (σ=0) hücrelerde
+#   HER ajana — ağsız LinUCB dahil — yöntemden bağımsız +%8–11 pişmanlık ekliyor; ayar tek koşulda (σ=0,3, h=0,5) 5 tohumla
+#   yapıldığı için 4 ile 8 ayırt edilemiyordu (tune_hans: 15193 ± 1109 vs 15037 ± 1531). Farklı α, yöntem farkını α farkıyla
+#   karıştırır; ön-kayıttan sapma olarak protokolde kayıtlı. block_mean (α=4) E2a'daki H2c sonucunu α karışıklığı olmadan yeniden ölçer.
+# Maliyet: 30 koşul × 9 ajan × 30 tohum = 8100 koşu; HANS ≈ 2× LinUCB süresi → ~15 sa CPU (8 çekirdekte ~2 sa).
+extends: base.yaml
+name: e2c_hans
+research_question: AS2
+env_grid:
+  users.homophily: [0.0, 0.25, 0.5, 0.75, 0.9]
+  network.kind: [barabasi_albert, watts_strogatz]
+  users.profile_noise_sd: [0.0, 0.3, 0.6]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - name: net_linucb
+    label: net_mean
+    params: {alpha: 4.0, smoother: neighbor_mean}
+    grid: {neighbor_weight: [0.25, 0.5]}
+  - {name: net_linucb, label: net_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}, neighbor_weight: 0.25}}
+  - {name: block_linucb, label: block_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}}
+  - {name: block_linucb, label: block_mean, params: {alpha: 4.0, smoother: neighbor_mean}}
+  - {name: hans_linucb, label: hans_mean, params: {alpha: 4.0}}
+  - {name: hans_linucb, label: hans_self, params: {alpha: 4.0, use_neighbors: false}}
+  - {name: hans_linucb, label: hans_shuffled, params: {alpha: 4.0, shuffled: true}}

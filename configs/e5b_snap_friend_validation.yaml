@@ -1,0 +1,22 @@
+# Hafta 5c / E5b: HANS'ın "gözlem varyansı" düzeltmesinin (obs_variance: empirical) ARKADAŞ izinde doğrulanması.
+# Neden: E5'te (tohum 0–29) HANS-G, no_network'ten σ=0,3'te %3–11 kötüydü. Teşhis: arkadaş geçmişi profil
+#   KARIŞIMLARI toplar; v1'in 'multinomial' varyans formülü her gözlemi tek-sıcak sanır → σ² şişer, τ² ≈ 0 olur.
+#   Düzeltme yalnız geliştirme tohumlarında (900–902, sahte graf) denendi; burada KULLANILMAMIŞ tohumlarla sınanır.
+# ÖN-KAYIT: docs/03_experiment_protocol.md, H7a–H7d (koşulmadan önce yazıldı). İçerik izi deneyleri (E2c/E2d/E3b)
+#   DEĞİŞMEZ: varsayılan 'multinomial' kalır.
+# Maliyet: 6 koşul × 9 ajan × 30 tohum = 1620 koşu (~50–60 dk, 8 çekirdek).
+extends: e5_snap_friend.yaml
+name: e5b_snap_friend_validation
+seeds: {start: 100, count: 30}
+agents:
+  - {name: common_neighbors}
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - name: net_linucb
+    label: net_mean
+    params: {alpha: 4.0, smoother: neighbor_mean}
+    grid: {neighbor_weight: [0.25, 0.5]}
+  - {name: block_linucb, label: block_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}}
+  - {name: hans_gate_linucb, label: hansg_mean, params: {alpha: 4.0}}
+  - {name: hans_linucb, label: hansemp_self, params: {alpha: 4.0, use_neighbors: false, obs_variance: empirical}}
+  - {name: hans_gate_linucb, label: hansgemp_mean, params: {alpha: 4.0, obs_variance: empirical}}
+  - {name: hans_gate_linucb, label: hansgemp_shuffled, params: {alpha: 4.0, obs_variance: empirical, shuffled: true}}

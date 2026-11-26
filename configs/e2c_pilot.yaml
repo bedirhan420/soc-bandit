@@ -1,0 +1,4 @@
+# E2c'nin hızlı pilotu: aynı tasarım, 3 tohum (boru hattı ve etkinin yönü için; rapora girmez).
+extends: e2c_hans.yaml
+name: e2c_pilot
+seeds: {start: 0, count: 3}

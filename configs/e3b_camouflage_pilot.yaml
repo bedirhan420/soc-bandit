@@ -1,0 +1,4 @@
+# E3b'nin 3 tohumluk pilotu (boru hattı ve yön; rapora girmez).
+extends: e3b_camouflage.yaml
+name: e3b_camouflage_pilot
+seeds: {start: 0, count: 3}

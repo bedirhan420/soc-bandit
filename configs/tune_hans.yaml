@@ -1,0 +1,6 @@
+# HANS-LinUCB'nin alpha ayarı (tune.yaml ile aynı kural ve bütçe: 5 değer, ayrık tohumlar 10000–10004).
+# Seçilen alpha ızgaranın kenarındaysa ızgara genişletilip yeniden ayarlanır.
+extends: base.yaml
+name: tune_hans
+agents:
+  - {name: hans_linucb, label: hans_mean, grid: {alpha: [1.0, 2.0, 4.0, 8.0, 16.0]}}

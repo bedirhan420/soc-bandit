@@ -1,0 +1,4 @@
+# E5 pilotu: 3 tohum (boru hattı; rapora girmez).
+extends: e5_snap_friend.yaml
+name: e5_snap_friend_pilot
+seeds: {start: 0, count: 3}

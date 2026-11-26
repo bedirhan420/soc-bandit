@@ -1,0 +1,34 @@
+# Hafta 5 / E5: arkadaş önerisi izi, GERÇEK topoloji (SNAP ego-Facebook; ilgi ve kabul sentetik — SNAP yalnız yapı).
+# Soru: AS2 bulguları (homofiliye bağlı ağ faydası, HANS-G'nin kapısı, sosyal katkı) gerçek bir arkadaşlık grafında
+# ve farklı bir görevde (kol = aday kişi, ödül = bağlantı kabulü) tekrarlanıyor mu?
+# ÖN-KAYIT: docs/03_experiment_protocol.md, H6a–H6c (koşulmadan önce yazıldı).
+# Veri: https://snap.stanford.edu/data/facebook_combined.txt.gz → data/snap/ (her tohum farklı 500 düğümlük BFS alt grafı).
+# Kabul: p = σ(−5 + 0,5·log(1+ortak komşu) + 4·kosinüs(ilgi)); geliştirme tohumunda (900, sahte graf) ortalama ≈ 0,12,
+#   tur başı en iyi 3 ≈ 0,32 (içerik izindeki kalibrasyonla aynı aralık). Aday: arkadaşların arkadaşları, en çok 30.
+# Maliyet: 3 h × 2 σ = 6 koşul × 8 ajan × 30 tohum = 1440 koşu (~45 dk, 8 çekirdek).
+extends: base.yaml
+name: e5_snap_friend
+research_question: AS2
+slate_size: 3
+env:
+  track: friend
+  network: {kind: snap_ego_facebook, n_users: 500, params: {}}
+  behavior:
+    acceptance_model: triadic
+    acceptance_params: {b0: -5.0, b_common: 0.5, b_sim: 4.0}
+    candidate_params: {max_candidates: 30, min_candidates: 10}
+env_grid:
+  users.homophily: [0.0, 0.5, 0.9]
+  users.profile_noise_sd: [0.3, 0.6]
+agents:
+  - {name: common_neighbors}
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - name: net_linucb
+    label: net_mean
+    params: {alpha: 4.0, smoother: neighbor_mean}
+    grid: {neighbor_weight: [0.25, 0.5]}
+  - {name: block_linucb, label: block_laplacian, params: {alpha: 4.0, smoother: laplacian, smoother_params: {gamma: 1.0}}}
+  - {name: hans_linucb, label: hans_mean, params: {alpha: 4.0}}
+  - {name: hans_gate_linucb, label: hansg_mean, params: {alpha: 4.0}}
+  - {name: hans_gate_linucb, label: hansg_shuffled, params: {alpha: 4.0, shuffled: true}}
+metrics: [cumulative_reward, cumulative_regret, ctr, cold_start_curve]

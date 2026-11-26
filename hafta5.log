@@ -1,0 +1,81 @@
+socbandit run configs/e3b_camouflage.yaml --jobs 8
+[e3b_camouflage] 6240 koşu yapılacak (n_jobs=8)
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+[Parallel(n_jobs=8)]: Done   2 tasks      | elapsed:    5.2s
+[Parallel(n_jobs=8)]: Done  56 tasks      | elapsed:   32.5s
+[Parallel(n_jobs=8)]: Done 146 tasks      | elapsed:  1.6min
+[Parallel(n_jobs=8)]: Done 272 tasks      | elapsed:  4.1min
+[Parallel(n_jobs=8)]: Done 434 tasks      | elapsed:  7.4min
+[Parallel(n_jobs=8)]: Done 632 tasks      | elapsed: 11.3min
+[Parallel(n_jobs=8)]: Done 866 tasks      | elapsed: 16.5min
+[Parallel(n_jobs=8)]: Done 1136 tasks      | elapsed: 22.6min
+[Parallel(n_jobs=8)]: Done 1442 tasks      | elapsed: 29.0min
+[Parallel(n_jobs=8)]: Done 1784 tasks      | elapsed: 37.7min
+[Parallel(n_jobs=8)]: Done 2162 tasks      | elapsed: 49.0min
+[Parallel(n_jobs=8)]: Done 2576 tasks      | elapsed: 59.0min
+[Parallel(n_jobs=8)]: Done 3026 tasks      | elapsed: 70.9min
+[Parallel(n_jobs=8)]: Done 3512 tasks      | elapsed: 81.2min
+[Parallel(n_jobs=8)]: Done 4034 tasks      | elapsed: 92.4min
+[Parallel(n_jobs=8)]: Done 4592 tasks      | elapsed: 105.1min
+[Parallel(n_jobs=8)]: Done 5186 tasks      | elapsed: 118.1min
+[Parallel(n_jobs=8)]: Done 5816 tasks      | elapsed: 132.3min
+[Parallel(n_jobs=8)]: Done 6240 out of 6240 | elapsed: 140.5min finished
+[e3b_camouflage] tamamlandı -> results/e3b_camouflage
+socbandit run configs/e5_snap_friend.yaml --jobs 8
+[e5_snap_friend] 1440 koşu yapılacak (n_jobs=8)
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+joblib.externals.loky.process_executor._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/externals/loky/process_executor.py", line 490, in _process_worker
+    r = call_item()
+        ^^^^^^^^^^^
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/externals/loky/process_executor.py", line 291, in __call__
+    return self.fn(*self.args, **self.kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/parallel.py", line 607, in __call__
+    return [func(*args, **kwargs) for func, args, kwargs in self.items]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/parallel.py", line 607, in <listcomp>
+    return [func(*args, **kwargs) for func, args, kwargs in self.items]
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/bedirhancelik/Desktop/PROJECTS/socbandit-project/src/socbandit/experiments/runner.py", line 95, in execute_job
+    result = run_single(job.cfg, job.agent_cfg, job.seed)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/bedirhancelik/Desktop/PROJECTS/socbandit-project/src/socbandit/experiments/runner.py", line 69, in run_single
+    result = SimulationLoop(env, agent, metrics).run(rng)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/bedirhancelik/Desktop/PROJECTS/socbandit-project/src/socbandit/experiments/loop.py", line 29, in run
+    while (obs := self.env.next_observation()) is not None:
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/bedirhancelik/Desktop/PROJECTS/socbandit-project/src/socbandit/environment/friend_env.py", line 113, in next_observation
+    raise RuntimeError(f"Kullanıcı {u} için yeterli aday yok ({cands.size} < {self._k})")
+RuntimeError: Kullanıcı 5 için yeterli aday yok (0 < 3)
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/bin/socbandit", line 6, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/Users/bedirhancelik/Desktop/PROJECTS/socbandit-project/src/socbandit/cli.py", line 66, in main
+    ExperimentRunner(cfg, ResultStore(cfg.output_dir), n_jobs=args.jobs).run()
+  File "/Users/bedirhancelik/Desktop/PROJECTS/socbandit-project/src/socbandit/experiments/runner.py", line 133, in run
+    Parallel(n_jobs=self.n_jobs, verbose=5)(delayed(execute_job)(job, self.store) for job in jobs)
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/parallel.py", line 2098, in __call__
+    return output if self.return_generator else list(output)
+                                                ^^^^^^^^^^^^
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/parallel.py", line 1704, in _get_outputs
+    yield from self._retrieve()
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/parallel.py", line 1806, in _retrieve
+    self._raise_error_fast()
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/parallel.py", line 1885, in _raise_error_fast
+    error_job.get_result(self.timeout)
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/parallel.py", line 780, in get_result
+    return self._return_or_raise()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/bedirhancelik/miniconda3/envs/socbandit/lib/python3.11/site-packages/joblib/parallel.py", line 795, in _return_or_raise
+    raise self._result
+RuntimeError: Kullanıcı 5 için yeterli aday yok (0 < 3)
+make: *** [e5] Error 1
