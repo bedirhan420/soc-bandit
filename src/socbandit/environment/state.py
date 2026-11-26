@@ -31,6 +31,7 @@ class ObservedStateStore(ObservableState):
         self._profiles = profiles
         self._cold = cold_mask
         self._history = np.zeros((n, d))
+        self._history_sq = np.zeros(n)                    # Σ ödül·||v||² (gözlem başına yayılım için)
         self._counts = np.zeros(n, dtype=np.int64)
 
     # ---- ObservableState (okuma) ----
@@ -48,6 +49,9 @@ class ObservedStateStore(ObservableState):
     def history(self, user_id: int) -> FloatArray:
         return _readonly(self._history[user_id])
 
+    def history_sq(self, user_id: int) -> float:
+        return float(self._history_sq[user_id])
+
     def n_interactions(self, user_id: int) -> int:
         return int(self._counts[user_id])
 
@@ -61,4 +65,5 @@ class ObservedStateStore(ObservableState):
     def record(self, user_id: int, slate_vectors: FloatArray, rewards: FloatArray) -> None:
         """Tıklanan içeriklerin konu vektörlerini kullanıcının histogramına ekler."""
         self._history[user_id] += rewards @ slate_vectors
+        self._history_sq[user_id] += float(rewards @ np.einsum("ij,ij->i", slate_vectors, slate_vectors))
         self._counts[user_id] += 1

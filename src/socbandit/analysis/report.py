@@ -10,10 +10,14 @@ from socbandit.analysis import plots
 from socbandit.analysis.prepare import prepare
 from socbandit.analysis.summary import (
     best_agent,
+    bot_attack_table,
+    bot_contrast_table,
     bot_degradation_table,
+    head_to_head_table,
     model_misspecification_table,
     network_ablation_table,
     phase_boundary_table,
+    social_contribution_table,
     variant_order,
     paired_comparison,
     summary_table,
@@ -30,7 +34,7 @@ _MAX_CONDITION_FIGURES = 12
 
 def default_reference(experiment: str) -> str | None:
     """Deney adına göre varsayılan referans ajan (None = ortalaması en iyi ajan)."""
-    if "e2" in experiment:
+    if "e2" in experiment or "e5" in experiment:
         return "no_network"
     if "e3" in experiment:
         return "linucb_plain"
@@ -87,6 +91,23 @@ def analyze_experiment(df: pd.DataFrame, experiment: str, out: Path, reference: 
             boundary = phase_boundary_table(table)
             if not boundary.empty:
                 _write_table(boundary, folder, "phase_boundary")
+            social = social_contribution_table(df, reference)
+            if not social.empty:                                                 # H2e: gerçek − karıştırılmış
+                _write_table(social.drop(columns=["condition"]), folder, "social_contribution")
+                social = social.assign(variant=[str(a).split("[", 1)[0] + (f" λ={w}" if "=" in str(a) else "")
+                                                for a, w in zip(social["agent"], social["agent"].str.extract(r"=([0-9.]+)")[0])])
+                social_panels = [c for c in social.columns if c.startswith("cond_") and c != "cond_users.homophily"]
+                for key, part in (social.groupby(social_panels) if social_panels else [(("all",), social)]):
+                    key = key if isinstance(key, tuple) else (key,)
+                    name = ", ".join(f"{c.removeprefix('cond_')}={v}" for c, v in zip(social_panels, key)) or "all"
+                    fig = plots.plot_ablation_heatmap(part, "cond_users.homophily", "variant", "social",
+                                                      title=f"{name}\nsosyal katkı: gerçek graf − karıştırılmış graf")
+                    _save(fig, folder / f"social__{slug(name)}.png")
+            challengers = ("hans_mean", "hansg_mean", "hansgemp_mean")
+            for challenger in [a for a in df["agent"].unique() if str(a) in challengers]:
+                duel = head_to_head_table(df, challenger, reference)
+                if not duel.empty:
+                    _write_table(duel.drop(columns=["condition"]), folder, f"head_to_head__{slug(challenger)}")
             order = variant_order(table)
             # homofili x ekseni; diğer tüm koşul boyutları (ağ türü, profil gürültüsü…) ayrı panel
             panels = [c for c in table.columns if c.startswith("cond_") and c != "cond_users.homophily"]
@@ -103,6 +124,16 @@ def analyze_experiment(df: pd.DataFrame, experiment: str, out: Path, reference: 
         table = model_misspecification_table(df)                                # AS1 / H1b
         if not table.empty:
             _write_table(table, folder, "model_misspecification")
+    if "cond_bots.ratio" in df and reference in set(df["agent"]):              # Hafta 5: eşleştirilmiş
+        attack = bot_attack_table(df, reference)
+        if not attack.empty:
+            _write_table(attack.drop(columns=["condition"]), folder, "bot_attack")
+        for factor, a, b in (("placement", "hub", "random"), ("behavior", "camouflage", "targeted_promotion")):
+            values = set(df.get(f"cond_bots.{factor}", pd.Series(dtype=object)))
+            if {a, b} <= values:
+                contrast = bot_contrast_table(df, factor, a, b)
+                if not contrast.empty:
+                    _write_table(contrast, folder, f"bot_contrast__{factor}")
     if "cond_bots.ratio" in df:                                                # AS3
         degradation = bot_degradation_table(df)
         if not degradation.empty:

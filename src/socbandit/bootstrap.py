@@ -11,6 +11,7 @@ _PLUGIN_MODULES = (
     "socbandit.bots.placement",
     "socbandit.features.smoothers",
     "socbandit.features.representations",
+    "socbandit.features.hans",
     "socbandit.agents.weighters",
     "socbandit.agents.baselines",
     "socbandit.agents.classic",

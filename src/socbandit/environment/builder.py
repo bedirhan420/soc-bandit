@@ -44,8 +44,10 @@ class EnvironmentBuilder:
                                 self.cfg.catalog.concentration, self.seeds.generator("catalog"))
 
     def build(self) -> RecEnvironment:
+        if self.cfg.track == "friend":
+            return self._build_friend()
         if self.cfg.track != "content":
-            raise NotImplementedError("friend izi Hafta 5'te (isteğe bağlı) eklenecek")
+            raise ValueError(f"Bilinmeyen iz: {self.cfg.track}")
         pop, catalog = self.build_population(), self.build_catalog()
         horizon = self.rounds_per_user * pop.graph.number_of_nodes()
         click = CLICK_MODELS.create(self.cfg.behavior.click_model, **self.cfg.behavior.click_params)
@@ -53,3 +55,19 @@ class EnvironmentBuilder:
         arrivals = build_arrivals(pop.truth.is_bot, horizon, self.cfg.bots.activity_multiplier,
                                   self.seeds.generator("arrivals"))
         return ContentRecEnvironment(pop, catalog, click, noise, arrivals, self.slate_size)
+
+    def _build_friend(self) -> RecEnvironment:
+        """E5: arkadaş önerisi (friend_env.py). Bot yok; içerik kataloğu yok; kol = aday kullanıcı."""
+        from socbandit.core.registries import ACCEPTANCE_MODELS
+        from socbandit.environment.friend_env import FriendOfFriendCandidates, FriendRecEnvironment
+
+        if self.cfg.bots.ratio > 0:
+            raise ValueError("Arkadaş önerisi izinde bot desteklenmiyor (sürüm 1)")
+        pop = self.build_population()
+        horizon = self.rounds_per_user * pop.graph.number_of_nodes()
+        b = self.cfg.behavior
+        acceptance = ACCEPTANCE_MODELS.create(b.acceptance_model, **b.acceptance_params)
+        arrivals = build_arrivals(pop.truth.is_bot, horizon, 1.0, self.seeds.generator("arrivals"))
+        seed_of = lambda name: int(self.seeds.generator(name).integers(2**31 - 1))  # noqa: E731
+        return FriendRecEnvironment(pop, acceptance, FriendOfFriendCandidates(**b.candidate_params),
+                                    self.slate_size, arrivals, seed_of("noise"), seed_of("candidates"))

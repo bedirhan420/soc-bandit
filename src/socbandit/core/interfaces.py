@@ -27,6 +27,13 @@ class ObservableState(ABC):
     @abstractmethod
     def history(self, user_id: int) -> FloatArray:
         """Kullanıcının gözlenen tıklama histogramı (konu başına tıklama sayısı), (d,)."""
+    def history_sq(self, user_id: int) -> float | None:
+        """Σ_tıklama ||v||² (geçmişe eklenen vektörlerin kare normları toplamı); bilinmiyorsa None.
+
+        HANS'ın 'empirical' gözlem varyansı kestirimi için. Tek-sıcak tıklamalarda tıklama sayısına eşittir.
+        """
+        return None
+
     @abstractmethod
     def n_interactions(self, user_id: int) -> int: ...
     @abstractmethod
@@ -84,6 +91,14 @@ class BotBehavior(ABC):
     @abstractmethod
     def react(self, slate: IntArray, uniforms: FloatArray) -> FloatArray:
         """uniforms: ortak rastgele sayı bandından (CRN) gelen U(0,1); çıktı (k,) 0/1."""
+
+    def react_with(self, slate: IntArray, uniforms: FloatArray, genuine_probs: FloatArray) -> FloatArray:
+        """Ortamın çağırdığı giriş noktası (varsayılan: `react`, eski davranışlar değişmez).
+
+        genuine_probs: botun düğümündeki (homofilik) ilgi vektörüyle GERÇEK bir kullanıcının bu slate'e
+        tıklama olasılıkları — kamuflajlı botlar bunu taklit eder.
+        """
+        return self.react(slate, uniforms)
     @property
     def target_items(self) -> IntArray:
         return np.empty(0, dtype=np.int64)
@@ -109,6 +124,10 @@ class BanditAgent(ABC):
         """obs.arm_ids içinden k farklı kol id'si döndürür (slate)."""
     @abstractmethod
     def update(self, obs: Observation, slate: IntArray, rewards: FloatArray) -> None: ...
+
+    def diagnostics(self) -> dict[str, float]:
+        """Koşu sonunda kaydedilecek iç durum özetleri (ör. HANS'ın ortalama λ'sı). Varsayılan: yok."""
+        return {}
 
 
 class UserRepresentation(ABC):

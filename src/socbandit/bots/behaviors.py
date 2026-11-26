@@ -35,3 +35,30 @@ class TargetedPromotionBot(BotBehavior):
         is_target = np.isin(slate, self._targets)
         background = (uniforms < self.background_click_prob).astype(np.float64)
         return np.where(is_target, 1.0, background).astype(np.float64)
+
+
+@BOT_BEHAVIORS.register("camouflage")
+class CamouflageBot(BotBehavior):
+    """Kamuflajlı (uyuyan) bot: gerçek bir kullanıcı gibi davranır, yalnız hedef içeriği her gördüğünde tıklar.
+
+    Hedef dışı içeriklere tıklama olasılığı, botun düğümündeki ilgi vektörüyle GERÇEK bir kullanıcınınkiyle
+    aynıdır (`genuine_probs`). Bu ilgi vektörü homofili altında üretildiği için bot komşularına benzer: tıklama
+    geçmişi komşuluk ortalamasını ve HANS'ın homofili kestirimini (C) bozmadan hedefi taşır; rastgele ya da
+    yalnız-hedef tıklayan botların aksine güven ağırlığı (sapan gözlem) ile de ayırt edilmesi zordur.
+    """
+
+    def __init__(self, targets: list[int] | None = None, target_click_prob: float = 1.0) -> None:
+        self._targets = np.asarray(targets if targets is not None else [0], dtype=np.int64)
+        self.target_click_prob = target_click_prob
+
+    @property
+    def target_items(self) -> IntArray:
+        return self._targets
+
+    def react(self, slate: IntArray, uniforms: FloatArray) -> FloatArray:
+        raise RuntimeError("CamouflageBot gerçek kullanıcı tıklama olasılıklarına ihtiyaç duyar (react_with)")
+
+    def react_with(self, slate: IntArray, uniforms: FloatArray, genuine_probs: FloatArray) -> FloatArray:
+        is_target = np.isin(slate, self._targets)
+        p = np.where(is_target, self.target_click_prob, genuine_probs)
+        return (uniforms < p).astype(np.float64)

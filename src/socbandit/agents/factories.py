@@ -11,6 +11,7 @@ from socbandit.agents.linear import LinUCBAgent, LogisticUCBAgent
 from socbandit.core.interfaces import BanditAgent, SampleWeighter
 from socbandit.core.registries import AGENTS, REPRESENTATIONS, SMOOTHERS, WEIGHTERS
 from socbandit.features.context import InteractionContextBuilder
+from socbandit.features.hans import HANSRepresentation
 from socbandit.features.representations import (
     NeighborAugmentedRepresentation,
     NeighborBlockRepresentation,
@@ -61,6 +62,42 @@ def make_block_linucb(alpha: float = 1.0, ridge_lambda: float = 1.0, smoother: s
     )
     return LinUCBAgent(InteractionContextBuilder(rep), alpha, ridge_lambda,
                        _weighter(weighter, weighter_params, trust_c))
+
+
+@AGENTS.register("hans_linucb")
+def make_hans_linucb(alpha: float = 1.0, ridge_lambda: float = 1.0, shrink_strength: float = 5.0,
+                     refresh_every: int = 200, min_pool: int = 20, use_neighbors: bool = True,
+                     use_profile: bool = True, neighbor_weighting: str = "equal", lambda_max: float = 1.0,
+                     shuffled: bool = False, shuffle_seed: int = 0, neighbor_source: str = "history",
+                     obs_variance: str = "multinomial", weighter: str = "uniform",
+                     weighter_params: dict[str, Any] | None = None,
+                     trust_c: float | None = None) -> BanditAgent:
+    """HANS-LinUCB: kullanıcı başına komşu ağırlığı λ_u veriden kestirilir (features/hans.py).
+
+    `use_neighbors=False` aynı öz-kestirimi komşusuz kullanır (ablasyon: kazanç komşudan mı, daha iyi
+    öz-kestirimden mi?). `shuffled=True` karıştırılmış graf kontrolüdür. `neighbor_source`: 'history' (v1, komşuların
+    ham tıklamaları) ya da 'self' (v2, komşuların profil dahil öz-kestirimleri). `obs_variance`: 'multinomial'
+    (doğrulanan sürüm) ya da 'empirical' (gözlem yayılımı veriden; arkadaş izi için, features/hans.py).
+    """
+    rep = HANSRepresentation(shrink_strength, refresh_every, min_pool, use_neighbors, use_profile,
+                             neighbor_weighting, lambda_max, shuffled, shuffle_seed, neighbor_source,
+                             obs_variance)
+    return LinUCBAgent(InteractionContextBuilder(rep), alpha, ridge_lambda,
+                       _weighter(weighter, weighter_params, trust_c))
+
+
+@AGENTS.register("hans_gate_linucb")
+def make_hans_gate_linucb(alpha: float = 1.0, ridge_lambda: float = 1.0, warmup: int = 200,
+                          halflife: float = 2000.0, min_lambda: float = 0.01, shuffled: bool = False,
+                          shuffle_seed: int = 0, weighter: str = "uniform",
+                          weighter_params: dict[str, Any] | None = None, trust_c: float | None = None,
+                          **hans_params: Any) -> BanditAgent:
+    """HANS-G: komşu bilgisi yalnızca tıklamaları komşusuz bağlamdan daha iyi öngördüğü sürece (agents/hans_gate.py)."""
+    from socbandit.agents.hans_gate import GatedHANSAgent
+
+    rep = HANSRepresentation(shuffled=shuffled, shuffle_seed=shuffle_seed, **hans_params)
+    return GatedHANSAgent(rep, alpha, ridge_lambda, _weighter(weighter, weighter_params, trust_c),
+                          warmup, halflife, min_lambda)
 
 
 @AGENTS.register("logistic_ucb")

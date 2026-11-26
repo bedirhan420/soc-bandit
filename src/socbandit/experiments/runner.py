@@ -72,6 +72,7 @@ def run_single(cfg: ExperimentConfig, agent_cfg: AgentConfig, seed: int) -> RunR
         "runtime_sec": round(time.perf_counter() - start, 3), "horizon": env.horizon,
         "config_fingerprint": cfg.fingerprint(),
         **{f"world_{k}": v for k, v in env.summary().items()},
+        **{f"agent_{k}": v for k, v in agent.diagnostics().items()},
     })
     return result
 

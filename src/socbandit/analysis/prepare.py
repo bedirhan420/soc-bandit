@@ -39,8 +39,15 @@ def prepare(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def curve_matrix(group: pd.DataFrame, column: str) -> tuple[np.ndarray, np.ndarray]:
-    """Bir grubun (koşul×ajan) tohumları üzerinden (n_seeds, n_points) eğri matrisi ve x ekseni."""
-    matrix = np.vstack([np.asarray(a, dtype=float) for a in group[column]])
+    """Bir grubun (koşul×ajan) tohumları üzerinden (n_seeds, n_points) eğri matrisi ve x ekseni.
+
+    Tohumların ufku farklıysa (E5: her tohumun alt grafında farklı sayıda ego gelişlerden çıkar) eğriler en kısa
+    olanın uzunluğuna kırpılır; x ekseni o tohumdan alınır.
+    """
+    curves = [np.asarray(a, dtype=float) for a in group[column]]
+    shortest = int(np.argmin([c.size for c in curves]))
+    n = curves[shortest].size
+    matrix = np.vstack([c[:n] for c in curves])
     idx_col = f"{column}__idx"
-    x = np.asarray(group[idx_col].iloc[0], dtype=float) + 1 if idx_col in group else np.arange(1, matrix.shape[1] + 1)
+    x = np.asarray(group[idx_col].iloc[shortest], dtype=float)[:n] + 1 if idx_col in group else np.arange(1, n + 1)
     return matrix, x

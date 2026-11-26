@@ -82,6 +82,12 @@ class LinUCBAgent(BanditAgent):
             self._ridge.update(x, float(reward), weight)
         self._pending = None
 
+    def diagnostics(self) -> dict[str, float]:
+        """Temsil tanı veriyorsa (HANS) onu iletir."""
+        rep = getattr(self.builder, "representation", None)
+        diag = getattr(rep, "diagnostics", None)
+        return dict(diag()) if callable(diag) else {}
+
 
 class LogisticUCBAgent(BanditAgent):
     """(İsteğe bağlı) GLM-UCB / çevrimiçi lojistik: sigmoid tıklama modelinde model sapmasını azaltır."""

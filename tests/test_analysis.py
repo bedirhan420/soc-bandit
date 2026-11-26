@@ -189,3 +189,53 @@ def test_ablation_keeps_agents_with_the_same_weight_apart():
     assert by_variant["net_mean λ=0.25"] == pytest.approx(-0.10)
     assert by_variant["net_shuffled λ=0.25"] == pytest.approx(0.10)
     assert variant_order(table) == ["net_mean λ=0.25", "block_mean", "net_shuffled λ=0.25"]
+
+
+def test_social_contribution_pairs_real_and_shuffled_per_seed():
+    import pandas as pd
+    from socbandit.analysis.summary import social_contribution_table
+    rows = []
+    for seed in range(6):
+        rows += [{"condition": "c", "cond_users.homophily": 0.9, "seed": seed, "agent": "no_network", "regret_final": 100.0 + seed},
+                 {"condition": "c", "cond_users.homophily": 0.9, "seed": seed, "agent": "net_mean[neighbor_weight=0.25]", "regret_final": 90.0 + seed},
+                 {"condition": "c", "cond_users.homophily": 0.9, "seed": seed, "agent": "net_shuffled[neighbor_weight=0.25]", "regret_final": 105.0 + seed},
+                 {"condition": "c", "cond_users.homophily": 0.9, "seed": seed, "agent": "block_mean", "regret_final": 99.0 + seed},
+                 {"condition": "c", "cond_users.homophily": 0.9, "seed": seed, "agent": "block_shuffled", "regret_final": 99.0 + seed}]
+    out = social_contribution_table(pd.DataFrame(rows), "no_network").set_index("agent")
+    mean_ref = 100.0 + 2.5
+    assert out.loc["net_mean[neighbor_weight=0.25]", "control"] == "net_shuffled[neighbor_weight=0.25]"
+    assert out.loc["net_mean[neighbor_weight=0.25]", "social"] == pytest.approx(-15.0 / mean_ref)
+    assert out.loc["block_mean", "social"] == pytest.approx(0.0)
+    assert set(out.columns) >= {"p_holm", "social_ci_low", "social_ci_high", "d_z", "cond_users.homophily"}
+
+
+def test_head_to_head_compares_challenger_with_each_opponent_and_marks_best():
+    import pandas as pd
+
+    from socbandit.analysis.summary import head_to_head_table
+    rng = np.random.default_rng(0)
+    rows = []
+    for seed in range(12):
+        noise = float(rng.normal(0, 0.5))
+        for agent, value in [("no_network", 100.0), ("net_mean[neighbor_weight=0.25]", 95.0),
+                             ("block_laplacian", 97.0), ("hans_mean", 90.0), ("hans_shuffled", 80.0)]:
+            rows.append({"condition": "c", "cond_users.homophily": 0.9, "seed": seed, "agent": agent,
+                         "regret_final": value + seed + noise})
+    out = head_to_head_table(pd.DataFrame(rows), "hans_mean", "no_network").set_index("opponent")
+    assert "hans_shuffled" not in out.index                       # kontrol rakip sayılmaz
+    # ölçek: referans ortalaması (≈105,5)
+    assert out.loc["net_mean[neighbor_weight=0.25]", "diff"] == pytest.approx(-5.0 / 105.5, rel=0.02)
+    assert bool(out.loc["net_mean[neighbor_weight=0.25]", "best_opponent"])
+    assert not bool(out.loc["block_laplacian", "best_opponent"])
+    assert (out["verdict"] == "kazanır").all()
+
+
+
+def test_curve_matrix_truncates_curves_of_different_horizons():
+    import pandas as pd
+
+    from socbandit.analysis.prepare import curve_matrix
+    group = pd.DataFrame({"cum_regret": [np.arange(5.0), np.arange(4.0)],
+                          "cum_regret__idx": [np.arange(0, 50, 10), np.arange(0, 40, 10)]})
+    matrix, x = curve_matrix(group, "cum_regret")
+    assert matrix.shape == (2, 4) and x.tolist() == [1.0, 11.0, 21.0, 31.0]

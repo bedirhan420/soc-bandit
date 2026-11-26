@@ -62,7 +62,8 @@ class ContentRecEnvironment(RecEnvironment):
         if is_bot:
             if behavior is None:
                 raise RuntimeError("Bot kullanıcı için bot_behavior tanımlı değil")
-            rewards = behavior.react(slate, uniforms)
+            genuine = self._click.prob(truth.interests[u], self._catalog.vectors)[slate]
+            rewards = behavior.react_with(slate, uniforms, genuine)
             expected, optimal = np.zeros(self._k), 0.0
         else:
             p_all = self._click.prob(truth.interests[u], self._catalog.vectors)

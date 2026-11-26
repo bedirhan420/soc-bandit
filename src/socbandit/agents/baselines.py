@@ -73,3 +73,26 @@ class PopularityAgent(ArmStatisticsAgent):
 
     def _scores(self, arm_ids: IntArray) -> FloatArray:
         return self.successes[arm_ids]
+
+
+@AGENTS.register("common_neighbors")
+class CommonNeighborsAgent(BanditAgent):
+    """Arkadaş izi sezgisel taban çizgisi: en çok ortak komşusu olan k aday (öğrenmez; klasik bağlantı tahmini).
+
+    Kol özelliklerinde ortak komşu sütunu sondan ikincidir (friend_env.py); eşitlikler rastgele kırılır.
+    """
+
+    name = "common_neighbors"
+
+    def __init__(self, column: int = -2) -> None:
+        self.column = column
+        self._rng = np.random.default_rng(0)
+
+    def reset(self, rng: np.random.Generator) -> None:
+        self._rng = rng
+
+    def select(self, obs: Observation, k: int) -> IntArray:
+        return obs.arm_ids[top_k_indices(obs.arm_vectors[:, self.column], k, self._rng)]
+
+    def update(self, obs: Observation, slate: IntArray, rewards: FloatArray) -> None:
+        return None

@@ -183,10 +183,14 @@ class ShuffledNeighborMeanSmoother(GraphSmoother):
                                 max_tries=100 * self.swaps_per_edge * n_edges, seed=self.seed)
         return [np.fromiter(graph.neighbors(u), dtype=np.int64) for u in range(state.n_users)]
 
-    def smooth(self, user_id: int, state: ObservableState) -> FloatArray:
+    def view(self, state: ObservableState) -> ObservableState:
+        """Durumun yeniden bağlanmış graf görünümü (HANS gibi kendi komşu hesabını yapanlar için)."""
         if state is not self._state_ref:
             self._state_ref, self._neighbors = state, self._rewire(state)
-        return self._inner.smooth(user_id, _RewiredView(state, self._neighbors))
+        return _RewiredView(state, self._neighbors)
+
+    def smooth(self, user_id: int, state: ObservableState) -> FloatArray:
+        return self._inner.smooth(user_id, self.view(state))
 
 
 class _RewiredView(ObservableState):
@@ -208,6 +212,9 @@ class _RewiredView(ObservableState):
 
     def history(self, user_id: int) -> FloatArray:
         return self._state.history(user_id)
+
+    def history_sq(self, user_id: int) -> float | None:
+        return self._state.history_sq(user_id)
 
     def n_interactions(self, user_id: int) -> int:
         return self._state.n_interactions(user_id)

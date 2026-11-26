@@ -39,7 +39,9 @@ class CatalogConfig:
 class BehaviorConfig:
     click_model: str = "sigmoid"             # sigmoid | linear
     click_params: dict[str, Any] = field(default_factory=dict)   # modele özgü; boşsa modelin (kalibre) varsayılanı
+    acceptance_model: str = "triadic"        # arkadaş izi (E5): kabul modeli
     acceptance_params: dict[str, Any] = field(default_factory=dict)
+    candidate_params: dict[str, Any] = field(default_factory=dict)   # FriendOfFriendCandidates
 
 
 @dataclass
