@@ -1,0 +1,18 @@
+# Hafta 5f / E10 (AS2, öneri formundaki tek faktörlü ablasyonlar). Taban: BA, σ = 0,3, soğuk oranı 0,2, 500 kullanıcı;
+# her dosya TEK bir faktörü değiştirir (taban düzeyi de ızgarada, eşleştirilmiş karşılaştırma için). Homofili düşük/yüksek.
+# YENİ tohumlar 300–329 (bu deneyler için hiç kullanılmadı). ÖN-KAYIT: docs/03, H12a–H12d.
+# E10d: soğuk kullanıcı oranı (profili hiç olmayan kullanıcılar). 3 × 2 × 5 × 30 = 900 koşu.
+extends: base.yaml
+name: e10d_cold
+research_question: AS2
+seeds: {start: 300, count: 30}
+env_grid:
+  users.homophily: [0.0, 0.9]
+  users.cold_start_fraction: [0.0, 0.2, 0.5]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - {name: lin_ind, label: lin_ind, params: {alpha: 0.1}}
+  - {name: hier_lin, label: hier_lin, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_mean, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_shuffled, params: {alpha: 0.1, shuffled: true}}
+metrics: [cumulative_reward, cumulative_regret, ctr, cold_start_curve]

@@ -1,0 +1,15 @@
+# Hafta 5e / E9: HANS-θ ailesi SNAP ego-Facebook arkadaş önerisinde (E5 ortamı), YENİ tohumlar (200–229).
+# Geliştirme (900–901, sahte graf): HANS-θ paylaşımlı LinUCB'den −%7–12, ortak komşu kuralından her hücrede iyi;
+#   graf katkısı ≈ 0 (ortak arkadaş sayısı zaten aday özelliği). ÖN-KAYIT: docs/03, H11a–H11d.
+# 6 koşul × 7 ajan × 30 tohum = 1260 koşu (~45 dk). SNAP dosyası gerekir (data/snap/facebook_combined.txt.gz).
+extends: e5_snap_friend.yaml
+name: e9_snap_friend_htheta
+seeds: {start: 200, count: 30}
+agents:
+  - {name: common_neighbors}
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - {name: hans_gate_linucb, label: hansgemp_mean, params: {alpha: 4.0, obs_variance: empirical}}
+  - {name: lin_ind, label: lin_ind, params: {alpha: 0.1}}
+  - {name: hier_lin, label: hier_lin, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_mean, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_shuffled, params: {alpha: 0.1, shuffled: true}}

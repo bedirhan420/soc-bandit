@@ -50,7 +50,19 @@ def measure_homophily(graph: nx.Graph, interests: FloatArray, rng: np.random.Gen
     i = rng.integers(0, len(unit), n_random_pairs)
     j = rng.integers(0, len(unit), n_random_pairs)
     rand = float(np.mean(np.sum(unit[i] * unit[j], axis=1)))
-    return {"neighbor_cos": neigh, "random_cos": rand, "gap": neigh - rand}
+    # Klasik ölçüler (Newman 2003): baskın konuya göre kategorik asortatiflik ve konu bazında
+    # kenar uçları arasındaki Pearson korelasyonunun ortalaması (sayısal asortatiflik).
+    dominant = np.argmax(interests, axis=1)
+    same = float(np.mean(dominant[edges[:, 0]] == dominant[edges[:, 1]]))
+    share = np.bincount(dominant, minlength=interests.shape[1]) / len(dominant)
+    expected = float(np.sum(share ** 2))
+    topic_assort = (same - expected) / (1.0 - expected) if expected < 1.0 else 0.0
+    both = np.vstack([edges, edges[:, ::-1]])                        # yönsüz: iki yön de
+    a, b = interests[both[:, 0]], interests[both[:, 1]]
+    corr = [np.corrcoef(a[:, t], b[:, t])[0, 1] for t in range(interests.shape[1])
+            if a[:, t].std() > 1e-12 and b[:, t].std() > 1e-12]
+    return {"neighbor_cos": neigh, "random_cos": rand, "gap": neigh - rand,
+            "topic_assortativity": float(topic_assort), "interest_corr": float(np.mean(corr)) if corr else 0.0}
 
 
 class ProfileObserver:

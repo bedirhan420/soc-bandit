@@ -90,18 +90,58 @@ class LinUCBAgent(BanditAgent):
 
 
 class LogisticUCBAgent(BanditAgent):
-    """(İsteğe bağlı) GLM-UCB / çevrimiçi lojistik: sigmoid tıklama modelinde model sapmasını azaltır."""
+    """Lojistik UCB (çevrimiçi Laplace yaklaşımı; Chapelle ve Li, 2011'deki lojistik güncellemenin tam matrisli hâli).
+
+    Tıklama modeli p = σ(θᵀx). Sonsal ≈ N(m, H⁻¹), H = λI + Σ p(1−p)·x xᵀ. Her gözlemde tek Newton adımı:
+        H ← H + p(1−p)·x xᵀ  (Sherman–Morrison),   m ← m + η·H⁻¹x·(r − p)
+    Skor (logit uzayında, σ tekdüze olduğu için sıralama aynı): mᵀx + α·sqrt(xᵀH⁻¹x).
+    LinUCB ile aynı bağlam kurucuyu kullanır; tek fark ödül modelinin doğrusal değil lojistik olması (AS1, H1b).
+    """
 
     name = "logistic_ucb"
 
-    def __init__(self, context_builder: ContextBuilder, alpha: float = 1.0, learning_rate: float = 0.1) -> None:
+    def __init__(self, context_builder: ContextBuilder, alpha: float = 1.0, learning_rate: float = 1.0,
+                 ridge_lambda: float = 1.0, min_curvature: float = 0.01) -> None:
+        if learning_rate <= 0 or ridge_lambda <= 0:
+            raise ValueError("learning_rate ve ridge_lambda pozitif olmalı")
         self.builder, self.alpha, self.learning_rate = context_builder, alpha, learning_rate
+        self.ridge_lambda, self.min_curvature = ridge_lambda, min_curvature
+        self._rng = np.random.default_rng(0)
+        self._h_inv: FloatArray | None = None
+        self._mean: FloatArray | None = None
+        self._pending: tuple[int, FloatArray] | None = None
 
     def reset(self, rng: np.random.Generator) -> None:
-        raise NotImplementedError
+        self._rng, self._h_inv, self._mean, self._pending = rng, None, None, None
 
     def select(self, obs: Observation, k: int) -> IntArray:
-        raise NotImplementedError
+        features = self.builder.build(obs)
+        if self._h_inv is None:
+            self._h_inv = np.eye(features.shape[1]) / self.ridge_lambda
+            self._mean = np.zeros(features.shape[1])
+        assert self._mean is not None
+        bonus = np.sqrt(np.maximum(((features @ self._h_inv) * features).sum(axis=1), 0.0))
+        scores = features @ self._mean + self.alpha * bonus
+        self._pending = (obs.round_idx, features)
+        return obs.arm_ids[top_k_indices(scores, k, self._rng)]
 
     def update(self, obs: Observation, slate: IntArray, rewards: FloatArray) -> None:
-        raise NotImplementedError
+        if self._h_inv is None or self._mean is None or self._pending is None \
+                or self._pending[0] != obs.round_idx:
+            raise RuntimeError("update() aynı turun select() çağrısından sonra gelmeli")
+        features = self._pending[1]
+        position = {int(arm): i for i, arm in enumerate(obs.arm_ids)}
+        for arm, reward in zip(slate, rewards, strict=True):
+            x = features[position[int(arm)]]
+            p = float(1.0 / (1.0 + np.exp(-np.clip(x @ self._mean, -30.0, 30.0))))
+            w = max(p * (1.0 - p), self.min_curvature)
+            hx = self._h_inv @ x
+            self._h_inv = self._h_inv - (w / (1.0 + w * float(x @ hx))) * np.outer(hx, hx)
+            self._mean = self._mean + self.learning_rate * (self._h_inv @ x) * (float(reward) - p)
+        self._pending = None
+
+    @property
+    def theta(self) -> FloatArray:
+        if self._mean is None:
+            raise RuntimeError("henüz gözlem yok")
+        return self._mean

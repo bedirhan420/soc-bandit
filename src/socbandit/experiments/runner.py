@@ -74,7 +74,25 @@ def run_single(cfg: ExperimentConfig, agent_cfg: AgentConfig, seed: int) -> RunR
         **{f"world_{k}": v for k, v in env.summary().items()},
         **{f"agent_{k}": v for k, v in agent.diagnostics().items()},
     })
+    flagged = getattr(agent, "flagged_users", None)             # NELA: tespit isabeti (döngü BİTTİKTEN sonra)
+    bot_mask = getattr(env, "bot_mask", None)
+    if callable(flagged) and callable(bot_mask):
+        result.meta.update({f"agent_{k}": v for k, v in detection_scores(flagged(), bot_mask()).items()})
     return result
+
+
+def detection_scores(flagged: Any, is_bot: Any) -> dict[str, float]:
+    """İşaretlenen kullanıcı kümesinin gerçek botlara göre kesinlik / duyarlılık / yanlış alarm sayısı."""
+    import numpy as np
+
+    flag = np.zeros(len(is_bot), dtype=bool)
+    flag[np.asarray(list(flagged), dtype=int)] = True
+    bots = np.asarray(is_bot, dtype=bool)
+    tp = int((flag & bots).sum())
+    return {"det_flagged": float(flag.sum()), "det_true_pos": float(tp),
+            "det_false_pos": float((flag & ~bots).sum()),
+            "det_precision": tp / flag.sum() if flag.sum() else float("nan"),
+            "det_recall": tp / bots.sum() if bots.sum() else float("nan")}
 
 
 @dataclass(frozen=True)

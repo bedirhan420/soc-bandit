@@ -1,0 +1,20 @@
+# Hafta 5d / E4b: AS4 (CTR–çeşitlilik) güncel ajanlarla. Eski E4 (Hafta 3) eski ayarlarla koşulmuştu ve yorumlanmadı;
+# raporlanan AS4 sonucu bu deneyden gelir. Hipotezler: docs/03 AS4 satırı (H4a–H4b, Hafta 3'te yazıldı; değişmedi).
+# Keşif parametresi süpürmesi: CTR–çeşitlilik Pareto cephesi için her ajan ailesinde birden çok α/ε/c.
+# 2 ağ × 2 h = 4 koşul × 27 ajan varyantı × 30 tohum = 3240 koşu (~1,5 sa).
+extends: base.yaml
+name: e4b_diversity
+research_question: AS4
+env_grid:
+  network.kind: [barabasi_albert, watts_strogatz]
+  users.homophily: [0.25, 0.75]
+agents:
+  - {name: popularity}
+  - {name: epsilon_greedy, grid: {epsilon: [0.01, 0.05, 0.1, 0.2, 0.3]}}
+  - {name: ucb1, grid: {c: [0.01, 0.1, 0.5, 1.0, 2.0]}}
+  - {name: thompson}
+  - {name: linucb, grid: {alpha: [0.5, 1.0, 2.0, 4.0, 8.0]}}
+  - {name: hans_gate_linucb, label: hansg_mean, params: {alpha: 4.0}}
+  - {name: lin_ind, grid: {alpha: [0.05, 0.1, 0.25, 0.5, 1.0]}}
+  - {name: hans_theta, label: htheta, grid: {alpha: [0.05, 0.1, 0.25, 0.5]}}
+metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity]

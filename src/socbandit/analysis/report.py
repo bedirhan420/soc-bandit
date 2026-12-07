@@ -34,6 +34,12 @@ _MAX_CONDITION_FIGURES = 12
 
 def default_reference(experiment: str) -> str | None:
     """Deney adına göre varsayılan referans ajan (None = ortalaması en iyi ajan)."""
+    if "e11a" in experiment:
+        return "no_network"       # paylaşımlı LinUCB α = 4 (lojistik UCB'nin karşılaştırıldığı model)
+    if any(tag in experiment for tag in ("e10", "e11b")):
+        return "lin_ind"
+    if any(tag in experiment for tag in ("e6", "e7", "e8", "e9")):
+        return "lin_ind"          # güçlü, grafsız kullanıcı başına temel çizgi (Hafta 5d)
     if "e2" in experiment or "e5" in experiment:
         return "no_network"
     if "e3" in experiment:
@@ -103,7 +109,7 @@ def analyze_experiment(df: pd.DataFrame, experiment: str, out: Path, reference: 
                     fig = plots.plot_ablation_heatmap(part, "cond_users.homophily", "variant", "social",
                                                       title=f"{name}\nsosyal katkı: gerçek graf − karıştırılmış graf")
                     _save(fig, folder / f"social__{slug(name)}.png")
-            challengers = ("hans_mean", "hansg_mean", "hansgemp_mean")
+            challengers = ("hans_mean", "hansg_mean", "hansgemp_mean", "htheta_mean")
             for challenger in [a for a in df["agent"].unique() if str(a) in challengers]:
                 duel = head_to_head_table(df, challenger, reference)
                 if not duel.empty:
@@ -120,6 +126,14 @@ def analyze_experiment(df: pd.DataFrame, experiment: str, out: Path, reference: 
                                                       title=f"{name}\nağ destekli − {reference} ({value})",
                                                       higher_is_better=value == "rel_cold_auc", row_order=order)
                     _save(fig, folder / f"heatmap__{slug(name)}__{value}.png")
+    if "cond_users.homophily" in df and "param_neighbor_weight" not in df:       # E6/E7: λ ızgarası yok
+        social = social_contribution_table(df, reference)
+        if not social.empty:
+            _write_table(social.drop(columns=["condition"]), folder, "social_contribution")
+        for challenger in [a for a in df["agent"].unique() if str(a) in ("hansg_mean", "htheta_mean")]:
+            duel = head_to_head_table(df, challenger, reference)
+            if not duel.empty:
+                _write_table(duel.drop(columns=["condition"]), folder, f"head_to_head__{slug(challenger)}")
     if "cond_behavior.click_model" in df and df["cond_behavior.click_model"].nunique() == 2 and "regret_norm" in df:
         table = model_misspecification_table(df)                                # AS1 / H1b
         if not table.empty:

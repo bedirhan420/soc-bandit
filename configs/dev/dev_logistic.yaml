@@ -1,0 +1,10 @@
+extends: ../base.yaml
+name: dev_logistic
+seeds: [900, 901]
+env_grid:
+  behavior.click_model: [sigmoid]
+agents:
+  - {name: linucb, label: linucb_a4, params: {alpha: 4.0}}
+  - {name: logistic_ucb, label: logistic_a4, params: {alpha: 4.0}}
+  - {name: logistic_ucb, label: logistic_a8, params: {alpha: 8.0}}
+  - {name: logistic_ucb, label: logistic_a16, params: {alpha: 16.0}}

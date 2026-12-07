@@ -1,0 +1,25 @@
+# Hafta 5f / E11b (AS4 formda / AS3 raporda): NELA (Cheng ve Maghsudi, 2025; anomali tespitli ağlı LinUCB) bot saldırısında.
+# NELA yoğun (n·d)² matris tuttuğu için 100 kullanıcı (E7 GOB.Lin ile aynı). Hedefli botlar; h ∈ {0,5; 0,9};
+# oran {0; 0,1; 0,2}; yerleşim {random, hub}. NELA'ya iyimser: α ∈ {0,1; 0,25} × λ₀ ∈ {0,002; 0,005}, en iyisi raporlanır
+# (geliştirme 900–901, h = 0,9: λ₀ = 0,001 her şeyi işaretliyor ve kötü; 0,002–0,005 en iyi). Tespitsiz NELA (V = 0)
+# ağlı parçanın tek başına etkisini ayırır. YENİ tohumlar 300–329. 10 koşul × 9 ajan × 30 tohum = 2700 koşu.
+# ÖN-KAYIT: docs/03, H14a–H14c.
+extends: base.yaml
+name: e11b_nela
+research_question: AS3
+seeds: {start: 300, count: 30}
+env:
+  network: {kind: barabasi_albert, n_users: 100, params: {}}
+env_grid:
+  users.homophily: [0.5, 0.9]
+  bots.ratio: [0.0, 0.10, 0.20]
+  bots.placement: [random, hub]
+  bots.behavior: [targeted_promotion]
+agents:
+  - {name: lin_ind, label: lin_ind, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_mean, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_deg, params: {alpha: 0.1, neighbor_weighting: inv_degree}}
+  - {name: gob_lin, label: gob_lin, params: {alpha: 0.1}}
+  - {name: nela, label: nela_nodet, params: {alpha: 0.1, use_detection: false}}
+  - {name: nela, label: nela, grid: {alpha: [0.1, 0.25], lasso_scale: [0.002, 0.005]}}
+metrics: [cumulative_reward, cumulative_regret, ctr, target_exposure]

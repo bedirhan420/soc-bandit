@@ -1,0 +1,133 @@
+/Library/Developer/CommandLineTools/usr/bin/make homofili && /Library/Developer/CommandLineTools/usr/bin/make e11 && /Library/Developer/CommandLineTools/usr/bin/make e10 && socbandit analyze results/ --out results/report
+python scripts/homophily/realized.py --seeds 0-29
+                                                                   gap  interest_corr  topic_assortativity  avg_clustering  mean_degree
+config                network           n_users net_params h                                                                           
+e10a_size             barabasi_albert   200                0.00 -0.009         -0.014               -0.006           0.099        5.910
+                                                           0.90  0.352          0.386                0.220           0.099        5.910
+                                        500                0.00 -0.006         -0.008               -0.003           0.052        5.964
+                                                           0.90  0.364          0.405                0.232           0.052        5.964
+                                        1000               0.00 -0.007         -0.005               -0.001           0.031        5.982
+                                                           0.90  0.368          0.411                0.235           0.031        5.982
+e10b_density_ba       barabasi_albert   500     m=2        0.00  0.001          0.000                0.001           0.042        3.984
+                                                           0.90  0.435          0.461                0.300           0.042        3.984
+                                                m=3        0.00 -0.006         -0.008               -0.003           0.052        5.964
+                                                           0.90  0.364          0.405                0.232           0.052        5.964
+                                                m=5        0.00 -0.000         -0.002                0.000           0.066        9.900
+                                                           0.90  0.246          0.274                0.129           0.066        9.900
+e10c_density_ws       watts_strogatz    500     k=10,p=0.1 0.00 -0.005         -0.002               -0.002           0.493       10.000
+                                                           0.90  0.610          0.643                0.356           0.493       10.000
+                                                k=4,p=0.1  0.00 -0.006         -0.004               -0.001           0.373        4.000
+                                                           0.90  0.735          0.773                0.522           0.373        4.000
+                                                k=6,p=0.1  0.00 -0.006         -0.004               -0.004           0.444        6.000
+                                                           0.90  0.702          0.740                0.465           0.444        6.000
+e2a_phase_diagram     barabasi_albert   500                0.00 -0.006         -0.008               -0.003           0.052        5.964
+                                                           0.25  0.060          0.068                0.020           0.052        5.964
+                                                           0.50  0.134          0.151                0.048           0.052        5.964
+                                                           0.75  0.261          0.289                0.120           0.052        5.964
+                                                           0.90  0.364          0.405                0.232           0.052        5.964
+                      watts_strogatz    500                0.00 -0.006         -0.004               -0.004           0.444        6.000
+                                                           0.25  0.071          0.084                0.022           0.444        6.000
+                                                           0.50  0.188          0.214                0.066           0.444        6.000
+                                                           0.75  0.435          0.471                0.196           0.444        6.000
+                                                           0.90  0.702          0.740                0.465           0.444        6.000
+e9_snap_friend_htheta snap_ego_facebook 500                0.00 -0.003         -0.003               -0.002           0.607       29.958
+                                                           0.50  0.038          0.044                0.011           0.607       29.958
+                                                           0.90  0.316          0.324                0.118           0.607       29.958
+socbandit run configs/e11a_logistic.yaml --jobs 8 && socbandit run configs/e11b_nela.yaml --jobs 8
+[e11a_logistic] 720 koşu yapılacak (n_jobs=8)
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+[Parallel(n_jobs=8)]: Done   2 tasks      | elapsed:    4.5s
+[Parallel(n_jobs=8)]: Done  56 tasks      | elapsed:   28.7s
+[Parallel(n_jobs=8)]: Done 146 tasks      | elapsed:  1.3min
+[Parallel(n_jobs=8)]: Done 272 tasks      | elapsed:  2.5min
+[Parallel(n_jobs=8)]: Done 434 tasks      | elapsed:  4.1min
+[Parallel(n_jobs=8)]: Done 632 tasks      | elapsed:  6.1min
+[Parallel(n_jobs=8)]: Done 720 out of 720 | elapsed:  7.0min finished
+[e11a_logistic] tamamlandı -> results/e11a_logistic
+[e11b_nela] 2700 koşu yapılacak (n_jobs=8)
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+[Parallel(n_jobs=8)]: Done   2 tasks      | elapsed:    1.3s
+[Parallel(n_jobs=8)]: Done  56 tasks      | elapsed:    6.4s
+[Parallel(n_jobs=8)]: Done 146 tasks      | elapsed:  6.4min
+[Parallel(n_jobs=8)]: Done 272 tasks      | elapsed: 21.4min
+[Parallel(n_jobs=8)]: Done 434 tasks      | elapsed: 32.1min
+[Parallel(n_jobs=8)]: Done 632 tasks      | elapsed: 49.2min
+[Parallel(n_jobs=8)]: Done 866 tasks      | elapsed: 70.7min
+[Parallel(n_jobs=8)]: Done 1136 tasks      | elapsed: 92.8min
+[Parallel(n_jobs=8)]: Done 1442 tasks      | elapsed: 117.2min
+[Parallel(n_jobs=8)]: Done 1784 tasks      | elapsed: 147.8min
+[Parallel(n_jobs=8)]: Done 2162 tasks      | elapsed: 182.8min
+[Parallel(n_jobs=8)]: Done 2576 tasks      | elapsed: 214.7min
+[Parallel(n_jobs=8)]: Done 2700 out of 2700 | elapsed: 229.4min finished
+[e11b_nela] tamamlandı -> results/e11b_nela
+for f in e10a_size e10b_density_ba e10c_density_ws e10d_cold; do socbandit run configs/$f.yaml --jobs 8 || exit 1; done
+[e10a_size] 900 koşu yapılacak (n_jobs=8)
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+[Parallel(n_jobs=8)]: Done   2 tasks      | elapsed:    3.5s
+[Parallel(n_jobs=8)]: Done  56 tasks      | elapsed:   15.8s
+[Parallel(n_jobs=8)]: Done 146 tasks      | elapsed:   40.1s
+[Parallel(n_jobs=8)]: Done 272 tasks      | elapsed:  2.0min
+[Parallel(n_jobs=8)]: Done 434 tasks      | elapsed:  6.1min
+[Parallel(n_jobs=8)]: Done 632 tasks      | elapsed:  7.5min
+[Parallel(n_jobs=8)]: Done 866 tasks      | elapsed: 11.9min
+[Parallel(n_jobs=8)]: Done 900 out of 900 | elapsed: 13.2min finished
+[e10a_size] tamamlandı -> results/e10a_size
+[e10b_density_ba] 900 koşu yapılacak (n_jobs=8)
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+[Parallel(n_jobs=8)]: Done   2 tasks      | elapsed:    6.2s
+[Parallel(n_jobs=8)]: Done  56 tasks      | elapsed:   36.5s
+[Parallel(n_jobs=8)]: Done 146 tasks      | elapsed:  1.9min
+[Parallel(n_jobs=8)]: Done 272 tasks      | elapsed:  3.3min
+[Parallel(n_jobs=8)]: Done 434 tasks      | elapsed:  5.3min
+[Parallel(n_jobs=8)]: Done 632 tasks      | elapsed:  7.6min
+[Parallel(n_jobs=8)]: Done 866 tasks      | elapsed: 10.5min
+[Parallel(n_jobs=8)]: Done 900 out of 900 | elapsed: 11.1min finished
+[e10b_density_ba] tamamlandı -> results/e10b_density_ba
+[e10c_density_ws] 900 koşu yapılacak (n_jobs=8)
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+[Parallel(n_jobs=8)]: Done   2 tasks      | elapsed:    5.8s
+[Parallel(n_jobs=8)]: Done  56 tasks      | elapsed:   35.4s
+[Parallel(n_jobs=8)]: Done 146 tasks      | elapsed:  1.8min
+[Parallel(n_jobs=8)]: Done 272 tasks      | elapsed:  3.3min
+[Parallel(n_jobs=8)]: Done 434 tasks      | elapsed:  5.3min
+[Parallel(n_jobs=8)]: Done 632 tasks      | elapsed:  7.6min
+[Parallel(n_jobs=8)]: Done 866 tasks      | elapsed: 10.3min
+[Parallel(n_jobs=8)]: Done 900 out of 900 | elapsed: 10.8min finished
+[e10c_density_ws] tamamlandı -> results/e10c_density_ws
+[e10d_cold] 900 koşu yapılacak (n_jobs=8)
+[Parallel(n_jobs=8)]: Using backend LokyBackend with 8 concurrent workers.
+[Parallel(n_jobs=8)]: Done   2 tasks      | elapsed:    5.4s
+[Parallel(n_jobs=8)]: Done  56 tasks      | elapsed:   31.7s
+[Parallel(n_jobs=8)]: Done 146 tasks      | elapsed:  1.8min
+[Parallel(n_jobs=8)]: Done 272 tasks      | elapsed:  3.1min
+[Parallel(n_jobs=8)]: Done 434 tasks      | elapsed:  5.0min
+[Parallel(n_jobs=8)]: Done 632 tasks      | elapsed:  7.3min
+[Parallel(n_jobs=8)]: Done 866 tasks      | elapsed: 10.0min
+[Parallel(n_jobs=8)]: Done 900 out of 900 | elapsed: 10.5min finished
+[e10d_cold] tamamlandı -> results/e10d_cold
+[e10a_size] 900 koşu -> 28 dosya (results/report/e10a_size)
+[e10b_density_ba] 900 koşu -> 28 dosya (results/report/e10b_density_ba)
+[e10c_density_ws] 900 koşu -> 28 dosya (results/report/e10c_density_ws)
+[e10d_cold] 900 koşu -> 28 dosya (results/report/e10d_cold)
+[e11a_logistic] 720 koşu -> 20 dosya (results/report/e11a_logistic)
+[e11b_nela] 2700 koşu -> 31 dosya (results/report/e11b_nela)
+[e1_baselines] 2160 koşu -> 34 dosya (results/report/e1_baselines)
+[e2_network_ablation] 1500 koşu -> 58 dosya (results/report/e2_network_ablation)
+[e2a_control_pilot] 60 koşu -> 40 dosya (results/report/e2a_control_pilot)
+[e2a_phase_diagram] 8100 koşu -> 76 dosya (results/report/e2a_phase_diagram)
+[e2a_pilot] 540 koşu -> 68 dosya (results/report/e2a_pilot)
+[e2b_smoothers] 2400 koşu -> 54 dosya (results/report/e2b_smoothers)
+[e2c_hans] 8100 koşu -> 78 dosya (results/report/e2c_hans)
+[e2c_pilot_alpha8] 720 koşu -> 78 dosya (results/report/e2c_pilot_alpha8)
+[e2d_hansg_validation] 8100 koşu -> 80 dosya (results/report/e2d_hansg_validation)
+[e3_bot_robustness] 3060 koşu -> 49 dosya (results/report/e3_bot_robustness)
+[e3b_camouflage] 6240 koşu -> 95 dosya (results/report/e3b_camouflage)
+[e4_diversity] 2400 koşu -> 30 dosya (results/report/e4_diversity)
+[e4b_diversity] 3240 koşu -> 24 dosya (results/report/e4b_diversity)
+[e5_snap_friend] 1440 koşu -> 40 dosya (results/report/e5_snap_friend)
+[e5b_snap_friend_validation] 1620 koşu -> 40 dosya (results/report/e5b_snap_friend_validation)
+[e6_hans_theta] 6300 koşu -> 58 dosya (results/report/e6_hans_theta)
+[e7_goblin] 1440 koşu -> 28 dosya (results/report/e7_goblin)
+[e8_bots_htheta] 5460 koşu -> 67 dosya (results/report/e8_bots_htheta)
+[e9_snap_friend_htheta] 1260 koşu -> 28 dosya (results/report/e9_snap_friend_htheta)
+[pilot_e2] 24 koşu -> 36 dosya (results/report/pilot_e2)

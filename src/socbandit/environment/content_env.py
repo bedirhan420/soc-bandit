@@ -89,6 +89,10 @@ class ContentRecEnvironment(RecEnvironment):
             "n_items": float(self._catalog.n_items),
         }
 
+    def bot_mask(self):
+        """YALNIZCA analiz için (ör. NELA tespit isabeti): gerçek bot etiketleri. Ajanlara ASLA verilmez."""
+        return self._pop.truth.is_bot.copy()
+
     def oracle_slate(self, user_id: int) -> IntArray:
         """YALNIZCA test/analiz için: gerçek p'ye göre en iyi k içerik. Ajanlara ASLA verilmez."""
         p_all = self._click.prob(self._pop.truth.interests[user_id], self._catalog.vectors)

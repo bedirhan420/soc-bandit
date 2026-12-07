@@ -1,0 +1,23 @@
+# Hafta 5e / E8 (AS3): HANS-θ ailesi bot saldırısı altında. E3b ile aynı ızgara; yeni ajanlar, YENİ tohumlar (200–229).
+# Geliştirme (900–901): hedefli + hub botlar HANS-θ'yı %10 bozdu (komşu kanalı); inv_degree komşu ağırlığı bunu %3'e indirdi;
+#   %20 bot nüfus havuzunu da bozuyor (grafsız hiyerarşik model bile ~%10); iki bileşenli karışım önseli (botlar ayrı
+#   gruba düşer) + bileşen başına gürültü + inv_degree bunu %3'e indirdi. ÖN-KAYIT: docs/03, H10a–H10e.
+# 26 benzersiz koşul × 7 ajan × 30 tohum = 5460 koşu (~1,5 sa, 8 çekirdek).
+extends: base.yaml
+name: e8_bots_htheta
+research_question: AS3
+seeds: {start: 200, count: 30}
+env_grid:
+  users.homophily: [0.5, 0.9]
+  bots.ratio: [0.0, 0.05, 0.10, 0.20]
+  bots.placement: [random, hub]
+  bots.behavior: [targeted_promotion, camouflage]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - {name: hans_gate_linucb, label: hansg_mean, params: {alpha: 4.0}}
+  - {name: lin_ind, label: lin_ind, params: {alpha: 0.1}}
+  - {name: hier_lin, label: hier_lin, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_mean, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_deg, params: {alpha: 0.1, neighbor_weighting: inv_degree}}
+  - {name: hans_theta, label: htheta_mixdeg, params: {alpha: 0.1, neighbor_weighting: inv_degree, n_components: 2}}
+metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity, target_exposure, cold_start_curve]

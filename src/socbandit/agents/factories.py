@@ -101,6 +101,58 @@ def make_hans_gate_linucb(alpha: float = 1.0, ridge_lambda: float = 1.0, warmup:
 
 
 @AGENTS.register("logistic_ucb")
-def make_logistic_ucb(alpha: float = 1.0, learning_rate: float = 0.1) -> BanditAgent:
-    builder = InteractionContextBuilder(REPRESENTATIONS.create("self"))
-    return LogisticUCBAgent(builder, alpha, learning_rate)
+def make_logistic_ucb(alpha: float = 1.0, learning_rate: float = 1.0, ridge_lambda: float = 1.0,
+                      history_prior: float = 5.0) -> BanditAgent:
+    """Ağsız LinUCB ile AYNI bağlam; ödül modeli lojistik (sigmoid tıklama altında model sapması, AS1)."""
+    builder = InteractionContextBuilder(SelfRepresentation(history_prior))
+    return LogisticUCBAgent(builder, alpha, learning_rate, ridge_lambda)
+
+
+@AGENTS.register("gob_lin")
+def make_gob_lin(alpha: float = 1.0, coupling: float = 1.0) -> BanditAgent:
+    """GOB.Lin (Cesa-Bianchi vd., 2013): kullanıcı başına θ_i, (I + L) ⊗ I ile graf üzerinden bağlı. Küçük ağlar."""
+    from socbandit.agents.gob import GOBLinAgent
+
+    return GOBLinAgent(alpha=alpha, use_graph=True, coupling=coupling)
+
+
+@AGENTS.register("lin_ind")
+def make_lin_ind(alpha: float = 1.0) -> BanditAgent:
+    """LinUCB-IND: kullanıcı başına bağımsız θ_i (GOB.Lin'in grafsız hali; makaledeki karşılaştırma)."""
+    from socbandit.agents.gob import GOBLinAgent
+
+    return GOBLinAgent(alpha=alpha, use_graph=False)
+
+
+def _hans_theta(**kw: Any) -> BanditAgent:
+    from socbandit.agents.hans_theta import HANSThetaAgent
+
+    return HANSThetaAgent(**kw)
+
+
+@AGENTS.register("hans_theta")
+def make_hans_theta(alpha: float = 0.5, **kw: Any) -> BanditAgent:
+    """HANS-θ: kullanıcı başına θ_i + uyarlamalı (empirik Bayes) komşu önseli (agents/hans_theta.py)."""
+    return _hans_theta(alpha=alpha, neighbor_mode="adaptive", **kw)
+
+
+@AGENTS.register("hier_lin")
+def make_hier_lin(alpha: float = 0.5, **kw: Any) -> BanditAgent:
+    """Hiyerarşik LinUCB: kullanıcı başına θ_i, önsel = havuzlanmış θ (graf YOK). HANS-θ'nın ağsız karşılığı."""
+    return _hans_theta(alpha=alpha, neighbor_mode="none", **kw)
+
+
+@AGENTS.register("graph_lin")
+def make_graph_lin(alpha: float = 0.5, fixed_beta: float = 0.5, **kw: Any) -> BanditAgent:
+    """Sabit ağırlıklı graf önseli: m_i = θ_pool + β·δ_N(i), β sabit (net_mean'in parametre uzayı karşılığı)."""
+    return _hans_theta(alpha=alpha, neighbor_mode="fixed", fixed_beta=fixed_beta, **kw)
+
+
+@AGENTS.register("nela")
+def make_nela(alpha: float = 0.1, ridge_lambda: float = 1.0, lasso_scale: float = 0.02,
+              refresh_every: int = 200, use_detection: bool = True) -> BanditAgent:
+    """NELA (Cheng ve Maghsudi, 2025): ağlı LinUCB + lasso artıklarıyla anomali tespiti. Küçük ağlar."""
+    from socbandit.agents.nela import NELAAgent
+
+    return NELAAgent(alpha=alpha, ridge_lambda=ridge_lambda, lasso_scale=lasso_scale,
+                     refresh_every=refresh_every, use_detection=use_detection)

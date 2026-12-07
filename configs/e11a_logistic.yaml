@@ -1,0 +1,17 @@
+# Hafta 5f / E11a (AS1, öneri formunda "isteğe bağlı"): lojistik UCB, doğrusal LinUCB'nin sigmoid tıklama altındaki
+# model sapmasını azaltır mı? E1 ızgarası (tıklama modeli × ağ türü). Lojistik UCB'ye iyimser: α ızgarası {4, 8, 16},
+# ortalaması en iyi olan raporlanır (geliştirme 900–901, σ: α = 8 ≈ LinUCB α = 4, α = 4 daha kötü).
+# YENİ tohumlar 300–329. 4 koşul × 6 ajan × 30 tohum = 720 koşu. ÖN-KAYIT: docs/03, H13a–H13b.
+extends: base.yaml
+name: e11a_logistic
+research_question: AS1
+seeds: {start: 300, count: 30}
+env_grid:
+  behavior.click_model: [sigmoid, linear]
+  network.kind: [barabasi_albert, watts_strogatz]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - {name: logistic_ucb, label: logistic_ucb, grid: {alpha: [4.0, 8.0, 16.0]}}
+  - {name: lin_ind, label: lin_ind, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_mean, params: {alpha: 0.1}}
+metrics: [cumulative_reward, cumulative_regret, ctr, cold_start_curve]

@@ -1,0 +1,23 @@
+# Hafta 5d / E6: HANS-θ — HANS fikri kullanıcı başına modele taşındı (agents/hans_theta.py).
+# Neden: GOB.Lin eklenirken görüldü ki kullanıcı başına bağımsız LinUCB (lin_ind), paylaşımlı-θ LinUCB'yi ve HANS-G'yi
+#   geliştirme tohumlarında %10–30 geçiyor; graf yöntemleri zayıf bir temel çizgiyle karşılaştırılmıştı.
+# ÖN-KAYIT: docs/03_experiment_protocol.md, H8a–H8d (koşulmadan önce yazıldı). HANS-θ yalnız geliştirme tohumlarında
+#   (900–902) geliştirildi; tohum 0–29 bu ajanlar için hiç kullanılmadı. α = 0,1 (kullanıcı başına ajanların tümü;
+#   geliştirmede 0,1 > 0,25). Paylaşımlı ajanlar α = 4 (önceki deneylerle aynı).
+# Faz ızgarası E2a ile aynı: 5 h × 2 ağ × 3 σ = 30 koşul × 7 ajan × 30 tohum = 6300 koşu (~2–3 sa, 8 çekirdek).
+extends: base.yaml
+name: e6_hans_theta
+research_question: AS2
+env_grid:
+  users.homophily: [0.0, 0.25, 0.5, 0.75, 0.9]
+  network.kind: [barabasi_albert, watts_strogatz]
+  users.profile_noise_sd: [0.0, 0.3, 0.6]
+agents:
+  - {name: linucb, label: no_network, params: {alpha: 4.0}}
+  - {name: hans_gate_linucb, label: hansg_mean, params: {alpha: 4.0}}
+  - {name: lin_ind, label: lin_ind, params: {alpha: 0.1}}
+  - {name: hier_lin, label: hier_lin, params: {alpha: 0.1}}
+  - {name: graph_lin, label: graphlin_fixed, params: {alpha: 0.1, fixed_beta: 0.5}}
+  - {name: hans_theta, label: htheta_mean, params: {alpha: 0.1}}
+  - {name: hans_theta, label: htheta_shuffled, params: {alpha: 0.1, shuffled: true}}
+metrics: [cumulative_reward, cumulative_regret, ctr, exposure_diversity, cold_start_curve]
