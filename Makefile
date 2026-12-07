@@ -1,5 +1,5 @@
 JOBS ?= 4
-.PHONY: install test lint typecheck smoke e1 e2 e2a e2a-pilot e2b tune-phase tune-hans e2c e2c-pilot e2d e3b e3b-pilot e5 e5-pilot e5b e6 e7 e4b gece e8 e9 gece2 e3 e4 analyze all
+.PHONY: install test lint typecheck smoke e1 e2 e2a e2a-pilot e2b tune-phase tune-hans e2c e2c-pilot e2d e3b e3b-pilot e5 e5-pilot e5b e6 e7 e4b gece e8 e9 gece2 e3 e4 analyze demo all
 install:
 	pip install -e ".[dev]"
 test:
@@ -68,4 +68,7 @@ e4:
 	socbandit run configs/e4_diversity.yaml
 analyze:
 	socbandit analyze results/ --out results/report
+demo:  # canlı deney arayüzü (tarayıcıda açılır); önce: pip install -e ".[demo]"
+	streamlit run demo/app.py
+
 all: lint typecheck test e1 e2 e3 e4 analyze

@@ -31,8 +31,17 @@ scripts/      kalibrasyon, toplu çalıştırma        results/         (git dı
 data/raw/     SNAP dosyası (elle indirilir)        notebooks/       keşif amaçlı
 ```
 
+## Canlı deney arayüzü
+Senaryoyu (ağ türü, homofili, profil gürültüsü, botlar) ve yöntemleri tarayıcıdan seçip raporla aynı
+simülasyon kodunu çalıştırır; pişmanlık eğrileri, eşleştirilmiş karşılaştırma tablosu, sosyal katkı,
+bot bozulması ve ağın gerçekleşen homofilisini gösterir.
+```bash
+pip install -e ".[demo]"
+make demo                      # = streamlit run demo/app.py  → http://localhost:8501
+```
+
 ## Durum
-Bu depo bir **iskelet**dir: altyapı (kayıt defteri, tohum yönetimi, config/ızgara, istatistik,
-çeşitlilik fonksiyonları, homofili üretici, ağ üreticileri, bot/tıklama modelleri) çalışır;
-algoritma ve ortam gövdeleri `NotImplementedError` + `TODO(Hafta N)` olarak bırakılmıştır.
-`grep -rn "TODO(Hafta" src/` ile haftalık iş listesini görebilirsiniz.
+Bütün yöntemler (bağlamsız taban çizgiler, LinUCB ailesi, HANS, HANS-G, HANS-θ, GOB.Lin, lojistik UCB,
+NELA), içerik ve arkadaş önerisi ortamları, bot modelleri ve analiz hattı çalışır durumdadır. Raporlanan
+20 deney (65.940 koşu) `configs/` altındaki YAML dosyalarıyla `make <deney>` komutlarıyla yeniden üretilir;
+ön-kayıtlı hipotezler ve sonuçları `docs/03_experiment_protocol.md` içindedir.
